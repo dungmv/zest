@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Zest là ứng dụng desktop để gửi, kiểm thử API và quản lý collection bằng tệp YAML ngay trong Git.">
+  <meta name="theme-color" content="#f8f8fc">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Zest — API client local-first">
+  <meta property="og:description" content="Gửi request, kiểm thử API và phiên bản hóa collection cùng mã nguồn.">
+  <meta property="og:locale" content="vi_VN">
+  <title>Zest — API client local-first</title>
+  <link rel="icon" type="image/png" href="../assets/zest-icon.png">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#noi-dung">Đến nội dung</a>
+  <header class="site-header" id="dau-trang">
+    <div class="container header-inner">
+      <a class="brand" href="#dau-trang" aria-label="Zest, đầu trang">
+        <img src="../assets/zest-icon.png" alt="" width="32" height="32">
+        <span>Zest</span>
+      </a>
+      <nav class="site-nav" aria-label="Điều hướng chính">
+        <a href="#tinh-nang">Tính năng</a>
+        <a href="#workspace">Workspace</a>
+        <a href="#tai-ve">Tải về</a>
+      </nav>
+      <div class="header-actions">
+        <nav class="language-switch" aria-label="Ngôn ngữ">
+          <a href="../" hreflang="en" lang="en" aria-label="English">EN</a>
+          <a href="../vi/" hreflang="vi" lang="vi" aria-label="Tiếng Việt" aria-current="page">VI</a>
+        </nav>
+        <a class="header-github" href="https://github.com/dungmv/zest">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="noi-dung">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container">
+        <div class="hero-content">
+          <div>
+            <p class="eyebrow"><span class="brand-mark" aria-hidden="true"></span> API client local-first</p>
+            <h1 id="hero-title">Gửi request.<br><span>Commit collection.</span></h1>
+          </div>
+          <div class="hero-aside">
+            <p>Zest là ứng dụng desktop để gọi và kiểm thử API. Lưu collection dưới dạng YAML để review và quản lý phiên bản cùng mã nguồn.</p>
+            <div class="actions">
+              <a class="button button-primary" href="#tai-ve">Tải Zest</a>
+              <a class="button button-outline" href="https://github.com/dungmv/zest">Xem mã nguồn</a>
+            </div>
+            <p class="platforms">macOS <span aria-hidden="true">/</span> Windows <span aria-hidden="true">/</span> Linux</p>
+          </div>
+        </div>
+
+        <figure class="app-preview">
+          <div class="preview-stage">
+            <img src="../assets/zest-app.png" width="1240" height="820" fetchpriority="high" alt="Giao diện Zest với cây collection bên trái, trình soạn request ở giữa và phản hồi JSON bên phải.">
+          </div>
+          <figcaption><span>Giao diện Zest</span><span class="preview-detail">POST /users <span aria-hidden="true">·</span> 201 Created</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" id="tinh-nang" aria-labelledby="features-title">
+      <div class="container">
+        <div class="section-heading">
+          <h2 id="features-title">Từ request đầu tiên<br>đến cả bộ kiểm thử.</h2>
+          <p>Khám phá endpoint, kiểm tra phản hồi và chạy lại collection trong cùng một ứng dụng native viết bằng Rust và GPUI.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature">
+            <div class="feature-mark mark-purple" aria-hidden="true">[ ]</div>
+            <h3>Gửi request đa giao thức</h3>
+            <p>Gọi REST, GraphQL và gRPC. Theo dõi frame WebSocket và luồng sự kiện SSE khi dữ liệu đến.</p>
+            <ul class="protocols" aria-label="Giao thức hỗ trợ">
+              <li>HTTP</li><li>GraphQL</li><li>gRPC</li><li>WebSocket</li><li>SSE</li>
+            </ul>
+          </article>
+          <article class="feature">
+            <div class="feature-mark mark-green" aria-hidden="true">{ }</div>
+            <h3>Tự động hóa kiểm thử</h3>
+            <p>Dùng JavaScript để chuẩn bị dữ liệu trước khi gửi, viết assertion cho phản hồi và chạy cả collection với Collection Runner.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-mark mark-blue" aria-hidden="true">&gt;_</div>
+            <h3>Dùng lại collection sẵn có</h3>
+            <p>Nhập OpenAPI 3.0/3.1, Postman Collection hoặc lệnh cURL. Đổi môi trường để chạy cùng một request trên local và staging.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section workspace" id="workspace" aria-labelledby="workspace-title">
+      <div class="container workspace-grid">
+        <div class="workspace-copy">
+          <h2 id="workspace-title">Workspace của bạn <span>là một thư mục.</span></h2>
+          <p>Lưu mỗi request thành một tệp YAML. Xem diff, chuyển nhánh và commit collection ngay trong Zest, rồi đồng bộ qua Git như với mã nguồn.</p>
+          <p class="secrets"><span class="brand-mark" aria-hidden="true"></span><span>Giá trị biến bí mật nằm trong <code>.local/secrets/</code> và được loại khỏi Git theo cấu hình mặc định.</span></p>
+        </div>
+        <div class="file-panel">
+          <div class="file-bar"><span>api-workspace/</span><span>main</span></div>
+          <div class="file-content">
+            <ul class="file-tree" aria-label="Cấu trúc thư mục ví dụ">
+              <li>workspace.yaml</li>
+              <li><span class="folder">environments/</span>
+                <ul><li>staging.yaml</li></ul>
+              </li>
+              <li><span class="folder">collections/</span>
+                <ul><li class="selected-file">list-users.yaml</li></ul>
+              </li>
+              <li><span class="folder">.local/</span>
+                <ul><li>secrets/</li></ul>
+              </li>
+            </ul>
+            <div class="file-example">
+              <p>list-users.yaml</p>
+              <pre><code><span>name:</span> List users
+<span>method:</span> GET
+<span>url:</span> "{{baseUrl}}/users"</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section download" id="tai-ve" aria-labelledby="download-title">
+      <div class="container">
+        <div class="download-panel">
+          <div>
+            <img src="../assets/zest-icon.png" alt="" width="60" height="60" loading="lazy">
+            <h2 id="download-title">Thử Zest với API của bạn.</h2>
+            <p>Chọn gói cho macOS (Apple Silicon hoặc Intel), Windows x64 hoặc Linux x64 trên GitHub Releases.</p>
+          </div>
+          <a class="button button-primary" href="https://github.com/dungmv/zest/releases">Mở GitHub Releases</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a class="brand" href="#dau-trang" aria-label="Zest, về đầu trang"><img src="../assets/zest-icon.png" alt="" width="28" height="28"> <span>Zest</span></a>
+      <nav aria-label="Liên kết dự án">
+        <a href="https://github.com/dungmv/zest">GitHub</a>
+        <a href="https://github.com/dungmv/zest/tree/main/docs">Tài liệu</a>
+        <a href="https://github.com/dungmv/zest/issues">Báo lỗi</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

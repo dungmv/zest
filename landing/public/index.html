@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Zest is a local-first desktop API client for sending requests, running tests, and tracking YAML collections in Git.">
+  <meta name="theme-color" content="#f8f8fc">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Zest — Local-first API client">
+  <meta property="og:description" content="Send requests, test APIs, and version collections alongside your code.">
+  <meta property="og:locale" content="en_US">
+  <title>Zest — Local-first API client</title>
+  <link rel="icon" type="image/png" href="assets/zest-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="Zest home">
+        <img src="assets/zest-icon.png" alt="" width="32" height="32">
+        <span>Zest</span>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="#features">Features</a>
+        <a href="#workspace">Workspace</a>
+        <a href="#download">Download</a>
+      </nav>
+      <div class="header-actions">
+        <nav class="language-switch" aria-label="Language">
+          <a href="./" hreflang="en" lang="en" aria-label="English" aria-current="page">EN</a>
+          <a href="vi/" hreflang="vi" lang="vi" aria-label="Tiếng Việt">VI</a>
+        </nav>
+        <a class="header-github" href="https://github.com/dungmv/zest">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container">
+        <div class="hero-content">
+          <div>
+            <p class="eyebrow"><span class="brand-mark" aria-hidden="true"></span> Local-first API client</p>
+            <h1 id="hero-title">Send requests.<br><span>Commit collections.</span></h1>
+          </div>
+          <div class="hero-aside">
+            <p>Zest is a desktop app for sending and testing API requests. Save collections as YAML so you can review and version them alongside your code.</p>
+            <div class="actions">
+              <a class="button button-primary" href="#download">Download Zest</a>
+              <a class="button button-outline" href="https://github.com/dungmv/zest">View source</a>
+            </div>
+            <p class="platforms">macOS <span aria-hidden="true">/</span> Windows <span aria-hidden="true">/</span> Linux</p>
+          </div>
+        </div>
+
+        <figure class="app-preview">
+          <div class="preview-stage">
+            <img src="assets/zest-app.png" width="1240" height="820" fetchpriority="high" alt="Zest showing a collection tree on the left, a request editor in the center, and a JSON response on the right.">
+          </div>
+          <figcaption><span>Zest in action</span><span class="preview-detail">POST /users <span aria-hidden="true">·</span> 201 Created</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" id="features" aria-labelledby="features-title">
+      <div class="container">
+        <div class="section-heading">
+          <h2 id="features-title">From the first request<br>to the full test suite.</h2>
+          <p>Explore endpoints, inspect responses, and rerun collections in one native app built with Rust and GPUI.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature">
+            <div class="feature-mark mark-purple" aria-hidden="true">[ ]</div>
+            <h3>Work across protocols</h3>
+            <p>Send REST, GraphQL, and gRPC requests. Watch WebSocket frames and server-sent events as they arrive.</p>
+            <ul class="protocols" aria-label="Supported protocols">
+              <li>HTTP</li><li>GraphQL</li><li>gRPC</li><li>WebSocket</li><li>SSE</li>
+            </ul>
+          </article>
+          <article class="feature">
+            <div class="feature-mark mark-green" aria-hidden="true">{ }</div>
+            <h3>Automate API tests</h3>
+            <p>Use JavaScript to prepare requests and assert on responses. Run an entire collection with the Collection Runner.</p>
+          </article>
+          <article class="feature">
+            <div class="feature-mark mark-blue" aria-hidden="true">&gt;_</div>
+            <h3>Bring your collections</h3>
+            <p>Import OpenAPI 3.0/3.1 specs, Postman collections, or cURL commands. Switch environments to reuse requests locally and in staging.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section workspace" id="workspace" aria-labelledby="workspace-title">
+      <div class="container workspace-grid">
+        <div class="workspace-copy">
+          <h2 id="workspace-title">Your workspace <span>is a folder.</span></h2>
+          <p>Save each request as a YAML file. Review diffs, switch branches, and commit collections in Zest, then sync them through Git alongside your code.</p>
+          <p class="secrets"><span class="brand-mark" aria-hidden="true"></span><span>Secret values stay in <code>.local/secrets/</code>, which Git ignores by default.</span></p>
+        </div>
+        <div class="file-panel">
+          <div class="file-bar"><span>api-workspace/</span><span>main</span></div>
+          <div class="file-content">
+            <ul class="file-tree" aria-label="Example workspace file tree">
+              <li>workspace.yaml</li>
+              <li><span class="folder">environments/</span>
+                <ul><li>staging.yaml</li></ul>
+              </li>
+              <li><span class="folder">collections/</span>
+                <ul><li class="selected-file">list-users.yaml</li></ul>
+              </li>
+              <li><span class="folder">.local/</span>
+                <ul><li>secrets/</li></ul>
+              </li>
+            </ul>
+            <div class="file-example">
+              <p>list-users.yaml</p>
+              <pre><code><span>name:</span> List users
+<span>method:</span> GET
+<span>url:</span> "{{baseUrl}}/users"</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section download" id="download" aria-labelledby="download-title">
+      <div class="container">
+        <div class="download-panel">
+          <div>
+            <img src="assets/zest-icon.png" alt="" width="60" height="60" loading="lazy">
+            <h2 id="download-title">Try Zest with your API.</h2>
+            <p>Find packages for macOS (Apple Silicon or Intel), Windows x64, and Linux x64 on GitHub Releases.</p>
+          </div>
+          <a class="button button-primary" href="https://github.com/dungmv/zest/releases">Open GitHub Releases</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a class="brand" href="#top" aria-label="Zest, back to top"><img src="assets/zest-icon.png" alt="" width="28" height="28"> <span>Zest</span></a>
+      <nav aria-label="Project links">
+        <a href="https://github.com/dungmv/zest">GitHub</a>
+        <a href="https://github.com/dungmv/zest/tree/main/docs">Docs</a>
+        <a href="https://github.com/dungmv/zest/issues">Report an issue</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
