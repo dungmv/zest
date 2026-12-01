@@ -6,49 +6,30 @@ use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_kit::component::Icon;
-use gpui_kit::{div, img, px, Entity, IntoElement, ParentElement, Styled};
+use gpui_kit::{div, px, Anchor, Entity, IntoElement, ParentElement, Styled};
 
-use super::app_icon_image;
-
-/// Workspace switcher pill: [app icon + workspace name ▾] with recents.
-pub(super) fn render_workspace_switcher(
+/// Settings gear button with dropdown menu containing app settings,
+/// workspace actions, and recent workspaces.
+pub(super) fn render_settings_menu(
     ws_state: &Entity<WorkspaceState>,
     modal_state: &Entity<ModalState>,
     ws: &WorkspaceState,
-    ws_name: &str,
 ) -> impl IntoElement {
-    let t = theme();
     let ws_s = ws_state.clone();
     let modal_s = modal_state.clone();
     let recent = ws.recent_workspaces.clone();
     let ws_path = ws.workspace_path.clone();
 
-    Button::new("btn-workspace-switcher")
+    Button::new("btn-settings")
         .ghost()
         .compact()
-        .px(px(8.))
-        .py(px(2.))
+        .w(px(28.))
         .h(px(26.))
-        .rounded(px(5.))
-        .bg(t.bg_card)
-        .border_1()
-        .border_color(t.border)
-        .child(img(app_icon_image()).w(px(16.)).h(px(16.)).rounded(px(3.)))
-        .child(
-            div()
-                .text_xs()
-                .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                .text_color(t.text_primary)
-                .child(ws_name.to_string()),
-        )
-        .child(
-            Icon::new(IconName::ChevronDown)
-                .size(px(12.))
-                .text_color(t.text_muted),
-        )
-        .dropdown_menu(move |menu, _window, _cx| {
+        .child(Icon::new(IconName::Settings).size(px(16.)))
+        .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _window, _cx| {
             let ws_new = ws_s.clone();
             let ws_open = ws_s.clone();
+            let modal_app_settings = modal_s.clone();
             let modal_open_git = modal_s.clone();
             let modal_settings = modal_s.clone();
             let ws_folder = ws_s.clone();
@@ -58,6 +39,15 @@ pub(super) fn render_workspace_switcher(
             let modal_about = modal_s.clone();
 
             let mut m = menu
+                .item(
+                    PopupMenuItem::new("Settings...")
+                        .icon(IconName::Settings)
+                        .on_click(move |_, _, cx| {
+                            modal_app_settings.update(cx, |state, cx| {
+                                state.open(ModalKind::Settings, None, cx);
+                            });
+                        }),
+                )
                 .item(
                     PopupMenuItem::new("About Zest")
                         .icon(IconName::Info)

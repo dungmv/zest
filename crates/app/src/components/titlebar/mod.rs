@@ -2,7 +2,7 @@ mod breadcrumb;
 mod menus;
 
 use crate::state::{
-    CollectionState, EnvironmentState, ModalKind, ModalState, RequestSessionState, ResponseState,
+    CollectionState, EnvironmentState, ModalState, RequestSessionState, ResponseState,
     SidebarState, WorkspaceState,
 };
 use crate::theme::theme;
@@ -11,11 +11,10 @@ use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::{Icon, InteractiveElementExt as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, App, Context, Entity, Image, ImageFormat, InteractiveElement as _, IntoElement,
-    MouseButton, ParentElement, Render, RenderOnce, StatefulInteractiveElement as _, Styled,
-    Window, WindowControlArea,
+    div, px, App, Context, Entity, InteractiveElement as _, IntoElement, MouseButton,
+    ParentElement, Render, RenderOnce, StatefulInteractiveElement as _, Styled, Window,
+    WindowControlArea,
 };
-use std::sync::{Arc, OnceLock};
 
 struct TitleBarState {
     should_move: bool,
@@ -25,18 +24,6 @@ impl Render for TitleBarState {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         div()
     }
-}
-
-pub(super) fn app_icon_image() -> Arc<Image> {
-    static ICON: OnceLock<Arc<Image>> = OnceLock::new();
-    ICON.get_or_init(|| {
-        Arc::new(Image {
-            format: ImageFormat::Png,
-            bytes: include_bytes!("../../../resources/app_icon_64.png").to_vec(),
-            id: 1,
-        })
-    })
-    .clone()
 }
 
 #[derive(IntoElement)]
@@ -82,8 +69,6 @@ impl RenderOnce for AppTitleBar {
         let ws = self.workspace_state.read(cx);
         let env_read = self.env_state.read(cx);
         let sidebar_visible = self.sidebar_state.read(cx).sidebar_visible;
-
-        let ws_name = ws.workspace_name().to_owned();
 
         let env_name = env_read
             .active_environment()
@@ -182,13 +167,6 @@ impl RenderOnce for AppTitleBar {
                     })
                     .child(Icon::new(IconName::PanelLeft).size(px(16.)))
             })
-            // Workspace switcher pill dropdown: [icon + ws_name ▾]
-            .child(menus::render_workspace_switcher(
-                &ws_clone,
-                &modal_clone,
-                ws,
-                &ws_name,
-            ))
             // Environment pill dropdown: [● local ▾]
             .child(menus::render_environment_switcher(
                 &self.env_state,
@@ -241,21 +219,8 @@ impl RenderOnce for AppTitleBar {
                         Icon::new(IconName::PanelRight).size(px(16.))
                     })
             })
-            // Settings button
-            .child({
-                let modal_s = modal_clone.clone();
-                Button::new("btn-settings")
-                    .ghost()
-                    .compact()
-                    .occlude()
-                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                    .w(px(28.))
-                    .h(px(26.))
-                    .on_click(move |_, _, cx| {
-                        modal_s.update(cx, |state, cx| state.toggle(ModalKind::Settings, cx));
-                    })
-                    .child(Icon::new(IconName::Settings).size(px(16.)))
-            });
+            // Settings dropdown menu button
+            .child(menus::render_settings_menu(&ws_clone, &modal_clone, ws));
 
         let drag_region = div()
             .flex_1()

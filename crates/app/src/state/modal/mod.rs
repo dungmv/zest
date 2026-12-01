@@ -58,7 +58,6 @@ pub enum SettingsTab {
     Network,
     Cookies,
     Shortcuts,
-    About,
 }
 
 /// Environment-modal selection state. `selected_id` is sticky and survives
