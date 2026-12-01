@@ -1,6 +1,7 @@
 use crate::app::AppView;
 use crate::components::kv_table::KvTable;
 use crate::state::edit_active_request;
+use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::{div, AnyElement, Context, IntoElement, ParentElement, Styled};
 
 pub(in crate::components::request_composer) fn render_params_tab(
@@ -24,6 +25,7 @@ pub(in crate::components::request_composer) fn render_params_tab(
     let req_id_d = req_id_str.clone();
     div()
         .size_full()
+        .overflow_y_scrollbar()
         .child(
             KvTable::new(
                 format!("params-kv-{}", req_id_str),

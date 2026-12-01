@@ -125,7 +125,7 @@ pub fn render_auth_form(ctx: AuthFormContext<'_>, window: &mut Window, cx: &mut 
 
     let container = div().flex().flex_col();
     let container = if compact {
-        container.size_full().p(px(8.))
+        container.w_full().p(px(8.))
     } else {
         container.gap(px(14.))
     };

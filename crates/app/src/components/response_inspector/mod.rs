@@ -298,45 +298,51 @@ impl RenderOnce for ResponseInspector {
                 }
                 bar
             })
-            .child(div().flex_1().overflow_hidden().child(match active_tab {
-                ResponseTabKind::Messages => {
-                    messages_tab::render_messages_tab(&self, cx, is_sending_this_request)
-                }
-                ResponseTabKind::Response => body_tab::render_body_tab(
-                    &self,
-                    window,
-                    cx,
-                    is_sending_this_request,
-                    &current_resp,
-                ),
-                ResponseTabKind::Request => request_sent_tab::render_request_sent_tab(
-                    &self,
-                    cx,
-                    is_sending_this_request,
-                    &current_resp,
-                ),
-                ResponseTabKind::Headers if is_realtime => {
-                    messages_tab::render_realtime_headers_tab(&self, cx)
-                }
-                ResponseTabKind::Headers => headers_tab::render_headers_tab(
-                    &self,
-                    cx,
-                    is_sending_this_request,
-                    &current_resp,
-                ),
-                ResponseTabKind::Cookies => cookies_tab::render_cookies_tab(
-                    &self,
-                    cx,
-                    is_sending_this_request,
-                    &current_resp,
-                ),
-                ResponseTabKind::Console => console_tab::render_console_tab(
-                    &self,
-                    cx,
-                    is_sending_this_request,
-                    &current_resp,
-                ),
-            }))
+            .child(
+                div()
+                    .flex_1()
+                    .min_h(px(0.))
+                    .overflow_hidden()
+                    .child(match active_tab {
+                        ResponseTabKind::Messages => {
+                            messages_tab::render_messages_tab(&self, cx, is_sending_this_request)
+                        }
+                        ResponseTabKind::Response => body_tab::render_body_tab(
+                            &self,
+                            window,
+                            cx,
+                            is_sending_this_request,
+                            &current_resp,
+                        ),
+                        ResponseTabKind::Request => request_sent_tab::render_request_sent_tab(
+                            &self,
+                            cx,
+                            is_sending_this_request,
+                            &current_resp,
+                        ),
+                        ResponseTabKind::Headers if is_realtime => {
+                            messages_tab::render_realtime_headers_tab(&self, cx)
+                        }
+                        ResponseTabKind::Headers => headers_tab::render_headers_tab(
+                            &self,
+                            cx,
+                            is_sending_this_request,
+                            &current_resp,
+                        ),
+                        ResponseTabKind::Cookies => cookies_tab::render_cookies_tab(
+                            &self,
+                            cx,
+                            is_sending_this_request,
+                            &current_resp,
+                        ),
+                        ResponseTabKind::Console => console_tab::render_console_tab(
+                            &self,
+                            cx,
+                            is_sending_this_request,
+                            &current_resp,
+                        ),
+                    }),
+            )
     }
 }
 

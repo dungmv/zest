@@ -6,7 +6,10 @@ use crate::components::auth_form::{
 };
 use crate::state::{CollectionState, EnvironmentState, ModalState, RequestSessionState};
 use gpui_kit::component::input::InputState;
-use gpui_kit::{AnyElement, App, Context, Div, Entity, IntoElement, Window};
+use gpui_kit::component::scroll::ScrollableElement as _;
+use gpui_kit::{
+    div, AnyElement, App, Context, Div, Entity, IntoElement, ParentElement, Styled, Window,
+};
 use zest_core::models::Auth;
 
 struct AuthTabInputs<'a> {
@@ -47,26 +50,29 @@ pub(in crate::components::request_composer) fn render_auth_tab(
     let auth = auth.clone();
     let folder_id = folder_id.map(str::to_owned);
     let inputs = &av.composer_inputs.auth;
-    render_request_auth_form(
-        &auth,
-        folder_id.as_deref(),
-        AuthTabContext {
-            workspace_state: &av.state.collection,
-            env_state: &av.state.env,
-            modal_state: &av.state.modal,
-            editor_state: &av.state.session,
-        },
-        AuthTabInputs {
-            bearer_token_input: &inputs.bearer_token_input,
-            basic_user_input: &inputs.basic_user_input,
-            basic_pass_input: &inputs.basic_pass_input,
-            apikey_key_input: &inputs.apikey_key_input,
-            apikey_val_input: &inputs.apikey_val_input,
-        },
-        window,
-        cx,
-    )
-    .into_any_element()
+    div()
+        .size_full()
+        .overflow_y_scrollbar()
+        .child(render_request_auth_form(
+            &auth,
+            folder_id.as_deref(),
+            AuthTabContext {
+                workspace_state: &av.state.collection,
+                env_state: &av.state.env,
+                modal_state: &av.state.modal,
+                editor_state: &av.state.session,
+            },
+            AuthTabInputs {
+                bearer_token_input: &inputs.bearer_token_input,
+                basic_user_input: &inputs.basic_user_input,
+                basic_pass_input: &inputs.basic_pass_input,
+                apikey_key_input: &inputs.apikey_key_input,
+                apikey_val_input: &inputs.apikey_val_input,
+            },
+            window,
+            cx,
+        ))
+        .into_any_element()
 }
 
 fn render_request_auth_form(

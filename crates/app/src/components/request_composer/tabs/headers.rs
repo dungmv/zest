@@ -2,6 +2,7 @@ use crate::app::AppView;
 use crate::components::common::mask_secret;
 use crate::components::kv_table::{KvReadonlyRow, KvTable};
 use crate::state::{edit_active_request, CollectionState};
+use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::{div, AnyElement, Context, IntoElement, ParentElement, Styled};
 use zest_core::models::RequestItem;
 
@@ -68,33 +69,30 @@ pub(in crate::components::request_composer) fn render_headers_tab(
     let req_id_d = req_id_str.clone();
     div()
         .size_full()
-        .flex()
-        .flex_col()
+        .overflow_y_scrollbar()
         .child(
-            div().flex_1().child(
-                KvTable::new(
-                    format!("headers-kv-{}", req_id_str),
-                    headers,
-                    move |idx, k, v, enabled, _, cx| {
-                        edit_active_request(&ws_up, &ed_up, &req_id_k, cx, |r| {
-                            r.update_header(idx, k, v, enabled);
-                        });
-                    },
-                    move |_, cx| {
-                        edit_active_request(&ws_add, &ed_add, &req_id_a, cx, |r| {
-                            r.add_header();
-                        });
-                    },
-                    move |idx, _, cx| {
-                        edit_active_request(&ws_del, &ed_del, &req_id_d, cx, |r| {
-                            r.remove_header(idx);
-                        });
-                    },
-                )
-                .readonly_rows(readonly_rows)
-                .env_state(av.state.env.clone())
-                .modal_state(av.state.modal.clone()),
-            ),
+            KvTable::new(
+                format!("headers-kv-{}", req_id_str),
+                headers,
+                move |idx, k, v, enabled, _, cx| {
+                    edit_active_request(&ws_up, &ed_up, &req_id_k, cx, |r| {
+                        r.update_header(idx, k, v, enabled);
+                    });
+                },
+                move |_, cx| {
+                    edit_active_request(&ws_add, &ed_add, &req_id_a, cx, |r| {
+                        r.add_header();
+                    });
+                },
+                move |idx, _, cx| {
+                    edit_active_request(&ws_del, &ed_del, &req_id_d, cx, |r| {
+                        r.remove_header(idx);
+                    });
+                },
+            )
+            .readonly_rows(readonly_rows)
+            .env_state(av.state.env.clone())
+            .modal_state(av.state.modal.clone()),
         )
         .into_any_element()
 }

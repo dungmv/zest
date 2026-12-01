@@ -353,6 +353,7 @@ impl RenderOnce for BodyEditor {
             .child(
                 div()
                     .flex_1()
+                    .min_h(px(0.))
                     .w_full()
                     .overflow_hidden()
                     .child(self.render_body_content(&req_id_str, body_ref, window, cx)),

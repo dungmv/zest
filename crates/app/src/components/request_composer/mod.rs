@@ -18,7 +18,7 @@ pub(crate) use editor_diagnostics::{
 use crate::app::AppView;
 use crate::theme::theme;
 use gpui_kit::prelude::FluentBuilder as _;
-use gpui_kit::{div, AnyElement, Context, IntoElement, ParentElement, Styled, Window};
+use gpui_kit::{div, px, AnyElement, Context, IntoElement, ParentElement, Styled, Window};
 use request_bar::{RequestBar, RequestBarActions};
 use scripts::ScriptEditorKind;
 
@@ -95,6 +95,7 @@ impl AppView {
             .child(
                 div()
                     .flex_1()
+                    .min_h(px(0.))
                     .overflow_hidden()
                     .child(match active_tab_kind {
                         RequestTabKind::Body => body::render_body_tab(self),

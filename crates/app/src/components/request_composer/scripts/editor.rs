@@ -1,7 +1,7 @@
 use super::ScriptEditorKind;
 use crate::theme::theme;
 use gpui_kit::component::input::{Editor, EditorState as CodeEditorState};
-use gpui_kit::component::scroll::{Scrollbar, ScrollbarMode};
+use gpui_kit::component::scroll::{ScrollableElement as _, Scrollbar, ScrollbarMode};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, px, App, Entity, InteractiveElement as _, IntoElement, ParentElement, RenderOnce,
@@ -154,6 +154,7 @@ impl RenderOnce for ScriptEditor {
                         .border_color(t.border)
                         .bg(t.bg_panel)
                         .p(px(10.))
+                        .overflow_y_scrollbar()
                         .flex()
                         .flex_col()
                         .gap(px(6.))
