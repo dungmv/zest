@@ -45,7 +45,7 @@ pub(super) fn render_env_list_sidebar(props: EnvListProps) -> Div {
         .bg(t.bg_sidebar)
         .flex()
         .flex_col()
-        // Global Environment section
+        // Global Environment button
         .child(
             div()
                 .px(px(8.))
@@ -53,16 +53,6 @@ pub(super) fn render_env_list_sidebar(props: EnvListProps) -> Div {
                 .pb(px(4.))
                 .flex()
                 .flex_col()
-                .gap(px(2.))
-                .child(
-                    div()
-                        .px(px(6.))
-                        .py(px(2.))
-                        .text_xs()
-                        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-                        .text_color(t.text_muted)
-                        .child("GLOBAL"),
-                )
                 .child({
                     let modal_s = modal_clone.clone();
                     let is_sel = is_global_selected;

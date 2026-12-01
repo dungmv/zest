@@ -45,8 +45,7 @@ pub(super) fn render_var_table(
                 .child(div().w(px(180.)).child("VARIABLE NAME"))
                 .child(div().flex_1().child("INITIAL VALUE (GIT)"))
                 .child(div().flex_1().child("CURRENT VALUE (LOCAL)"))
-                .child(div().w(px(64.)).text_center().child("SECRET"))
-                .child(div().w(px(24.)).child("")),
+                .child(div().w(px(52.)).child("")),
         )
         // Table Rows
         .child(
@@ -178,70 +177,79 @@ pub(super) fn render_var_table(
                                         .font_family(".SystemMonoFont"),
                                 ),
                         )
-                        // Secret toggle button
+                        // Row actions: secret toggle + delete
                         .child(
                             div()
-                                .id(SharedString::from(format!("{}-secret", row_id)))
-                                .w(px(64.))
-                                .h(px(24.))
-                                .rounded(px(4.))
-                                .bg(if secret {
-                                    gpui_kit::Hsla {
-                                        a: 0.15,
-                                        ..t.status_4xx
-                                    }
-                                } else {
-                                    gpui_kit::transparent_black()
-                                })
-                                .hover(|s| s.bg(t.bg_card))
-                                .cursor_pointer()
+                                .w(px(52.))
                                 .flex()
                                 .items_center()
-                                .justify_center()
-                                .text_xs()
-                                .text_color(if secret { t.status_4xx } else { t.text_muted })
-                                .on_click(move |_, _, cx| {
-                                    tbl_sec.update(cx, |this, cx| {
-                                        this.toggle_row_secret_by_key(&kin_sec, cx);
-                                    });
-                                })
-                                .child(if secret {
+                                .justify_end()
+                                .gap(px(4.))
+                                .child(
                                     div()
+                                        .id(SharedString::from(format!("{}-secret", row_id)))
+                                        .w(px(24.))
+                                        .h(px(24.))
+                                        .rounded(px(4.))
+                                        .bg(if secret {
+                                            gpui_kit::Hsla {
+                                                a: 0.15,
+                                                ..t.status_4xx
+                                            }
+                                        } else {
+                                            gpui_kit::transparent_black()
+                                        })
+                                        .hover(|s| s.bg(t.bg_card))
+                                        .cursor_pointer()
                                         .flex()
                                         .items_center()
-                                        .gap(px(4.))
-                                        .child(Icon::new(IconName::Lock).size(px(14.)))
-                                        .child(" Secret")
-                                        .into_any_element()
-                                } else {
+                                        .justify_center()
+                                        .text_color(if secret {
+                                            t.status_4xx
+                                        } else {
+                                            t.text_muted
+                                        })
+                                        .tooltip(move |window, cx| {
+                                            gpui_kit::component::tooltip::Tooltip::new(if secret {
+                                                "Secret (click to make visible)"
+                                            } else {
+                                                "Visible (click to mark as secret)"
+                                            })
+                                            .build(window, cx)
+                                        })
+                                        .on_click(move |_, _, cx| {
+                                            tbl_sec.update(cx, |this, cx| {
+                                                this.toggle_row_secret_by_key(&kin_sec, cx);
+                                            });
+                                        })
+                                        .child(
+                                            Icon::new(if secret {
+                                                IconName::Lock
+                                            } else {
+                                                IconName::LockOpen
+                                            })
+                                            .size(px(14.)),
+                                        ),
+                                )
+                                .child(
                                     div()
+                                        .id(SharedString::from(format!("{}-del", row_id)))
+                                        .w(px(24.))
+                                        .h(px(24.))
+                                        .rounded(px(4.))
                                         .flex()
                                         .items_center()
-                                        .gap(px(4.))
-                                        .child(Icon::new(IconName::LockOpen).size(px(14.)))
-                                        .child(" Visible")
-                                        .into_any_element()
-                                }),
-                        )
-                        // Delete row button
-                        .child(
-                            div()
-                                .id(SharedString::from(format!("{}-del", row_id)))
-                                .w(px(24.))
-                                .h(px(24.))
-                                .rounded(px(4.))
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .cursor_pointer()
-                                .hover(|s| s.bg(t.bg_card).text_color(t.status_5xx))
-                                .text_color(t.text_muted)
-                                .on_click(move |_, _, cx| {
-                                    tbl_del.update(cx, |this, cx| {
-                                        this.delete_row_by_key(&kin_del, cx);
-                                    });
-                                })
-                                .child(Icon::new(IconName::Trash).small()),
+                                        .justify_center()
+                                        .cursor_pointer()
+                                        .hover(|s| s.bg(t.bg_card).text_color(t.status_5xx))
+                                        .text_color(t.text_muted)
+                                        .on_click(move |_, _, cx| {
+                                            tbl_del.update(cx, |this, cx| {
+                                                this.delete_row_by_key(&kin_del, cx);
+                                            });
+                                        })
+                                        .child(Icon::new(IconName::Trash).small()),
+                                ),
                         )
                 })),
         )
