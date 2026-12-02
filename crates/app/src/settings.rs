@@ -6,6 +6,10 @@ fn default_timeout_secs() -> u64 {
     30
 }
 
+fn default_recent_request_limit() -> usize {
+    10
+}
+
 fn default_true() -> bool {
     true
 }
@@ -28,6 +32,8 @@ pub struct AppSettings {
     pub follow_redirects: bool,
     #[serde(default = "default_true")]
     pub validate_tls: bool,
+    #[serde(default = "default_recent_request_limit")]
+    pub recent_request_limit: usize,
 }
 
 impl Default for AppSettings {
@@ -41,6 +47,7 @@ impl Default for AppSettings {
             request_timeout_secs: default_timeout_secs(),
             follow_redirects: true,
             validate_tls: true,
+            recent_request_limit: default_recent_request_limit(),
         }
     }
 }
@@ -170,6 +177,7 @@ pub(crate) struct AppPreferences {
     pub request_timeout_secs: u64,
     pub follow_redirects: bool,
     pub validate_tls: bool,
+    pub recent_request_limit: usize,
 }
 
 impl gpui_kit::Global for AppPreferences {}
@@ -182,6 +190,7 @@ impl AppPreferences {
             request_timeout_secs: settings.request_timeout_secs,
             follow_redirects: settings.follow_redirects,
             validate_tls: settings.validate_tls,
+            recent_request_limit: settings.recent_request_limit,
         }
     }
 
@@ -211,6 +220,11 @@ impl AppPreferences {
     pub(crate) fn set_validate_tls(cx: &mut gpui_kit::App, validate: bool) {
         Self::change(cx, |pref| pref.validate_tls = validate);
         save_settings_change(cx, move |settings| settings.validate_tls = validate);
+    }
+
+    pub(crate) fn set_recent_request_limit(cx: &mut gpui_kit::App, limit: usize) {
+        Self::change(cx, |pref| pref.recent_request_limit = limit);
+        save_settings_change(cx, move |settings| settings.recent_request_limit = limit);
     }
 }
 

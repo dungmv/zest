@@ -10,6 +10,43 @@ fn test_editor_state_initial_and_active_request() {
 }
 
 #[gpui_kit::test]
+fn recent_requests_follow_open_order_within_the_configured_limit(
+    cx: &mut gpui_kit::TestAppContext,
+) {
+    use gpui_kit::AppContext as _;
+
+    let session = cx.new(|_| RequestSessionState::new());
+    session.update(cx, |session, cx| {
+        AppPreferences::change(cx, |preferences| preferences.recent_request_limit = 2);
+        for id in ["first", "second", "first", "scratch"] {
+            session.set_active_request_id(id, cx);
+        }
+        assert_eq!(
+            session.recent_requests().collect::<Vec<_>>(),
+            ["first", "second"]
+        );
+
+        session.set_active_request_id("third", cx);
+        session.remap_request_ids(&[("first".into(), "renamed".into())], cx);
+        assert_eq!(
+            session.recent_requests().collect::<Vec<_>>(),
+            ["third", "renamed"]
+        );
+
+        AppPreferences::change(cx, |preferences| preferences.recent_request_limit = 1);
+        session.trim_recent_requests(1);
+        assert_eq!(session.recent_requests().collect::<Vec<_>>(), ["third"]);
+
+        session.retain_recent_requests(|id| id != "third");
+        assert_eq!(session.recent_requests().count(), 0);
+
+        session.set_active_request_id("another", cx);
+        session.reset_workspace(cx);
+        assert_eq!(session.recent_requests().count(), 0);
+    });
+}
+
+#[gpui_kit::test]
 fn cancel_signals_the_send_without_finishing_it(cx: &mut gpui_kit::TestAppContext) {
     use gpui_kit::AppContext as _;
 

@@ -9,8 +9,10 @@ pub(crate) use send::SendId;
 
 use super::{ComposerSyncScope, SessionEvent};
 use crate::services::GrpcSchemaSummary;
+use crate::settings::AppPreferences;
 use gpui_kit::{Context, Task};
 use send::RequestSend;
+use std::collections::VecDeque;
 use zest_core::graphql::GraphQLSchemaSummary;
 
 #[derive(Default)]
@@ -22,6 +24,7 @@ struct BinaryFileInfo {
 
 pub struct RequestSessionState {
     pub active_request_id: Option<String>,
+    recent_requests: VecDeque<String>,
     pub active_tab_kind: RequestTabKind,
     send: RequestSend,
     send_id: u64,
@@ -38,6 +41,7 @@ impl RequestSessionState {
     pub fn new() -> Self {
         Self {
             active_request_id: Some("scratch".to_string()),
+            recent_requests: VecDeque::new(),
             active_tab_kind: RequestTabKind::Body,
             send: RequestSend::default(),
             send_id: 0,
@@ -95,13 +99,55 @@ impl RequestSessionState {
     }
 
     pub fn set_active_request_id(&mut self, req_id: &str, cx: &mut Context<Self>) {
+        let limit = AppPreferences::read(cx).recent_request_limit;
+        let remember = limit > 0
+            && req_id != "scratch"
+            && !req_id.is_empty()
+            && self.recent_requests.front().map(String::as_str) != Some(req_id);
+        if remember {
+            self.recent_requests.retain(|id| id != req_id);
+            self.recent_requests.push_front(req_id.to_owned());
+            self.trim_recent_requests(limit);
+        }
         if self.active_request_id.as_deref() == Some(req_id) {
+            if remember {
+                cx.notify();
+            }
             return;
         }
         self.active_request_id = Some(req_id.to_string());
         cx.emit(SessionEvent::ActiveRequestChanged {
             req_id: req_id.to_string(),
         });
+        cx.notify();
+    }
+
+    pub(crate) fn recent_requests(&self) -> impl Iterator<Item = &str> {
+        self.recent_requests.iter().map(String::as_str)
+    }
+
+    pub(crate) fn trim_recent_requests(&mut self, limit: usize) {
+        self.recent_requests.truncate(limit);
+    }
+
+    pub(crate) fn retain_recent_requests(&mut self, mut keep: impl FnMut(&str) -> bool) {
+        self.recent_requests.retain(|id| keep(id));
+    }
+
+    pub(crate) fn remap_request_ids(&mut self, pairs: &[(String, String)], cx: &mut Context<Self>) {
+        let remap = |id: &mut String| {
+            if let Some((_, new)) = pairs.iter().find(|(old, _)| old == id) {
+                id.clone_from(new);
+            }
+        };
+        if let Some(id) = &mut self.active_request_id {
+            remap(id);
+        }
+        for id in &mut self.recent_requests {
+            remap(id);
+        }
+        let mut seen = std::collections::HashSet::new();
+        self.recent_requests.retain(|id| seen.insert(id.clone()));
         cx.notify();
     }
 

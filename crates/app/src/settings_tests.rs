@@ -1,6 +1,20 @@
 use super::*;
 
 #[test]
+fn recent_request_limit_defaults_for_old_settings_and_round_trips() {
+    let mut settings: AppSettings = serde_json::from_str(r#"{"theme":"dark"}"#).unwrap();
+    assert_eq!(
+        AppPreferences::from_settings(&settings).recent_request_limit,
+        10
+    );
+
+    settings.recent_request_limit = 25;
+    let restored: AppSettings =
+        serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
+    assert_eq!(restored.recent_request_limit, 25);
+}
+
+#[test]
 fn test_theme_preference_loads_from_persisted_settings() {
     let temp_cfg =
         std::env::temp_dir().join(format!("zest_test_cfg_{}.json", uuid::Uuid::new_v4()));

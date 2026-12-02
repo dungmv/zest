@@ -1,13 +1,9 @@
 use crate::components::status_badge::MethodBadge;
-use crate::state::{
-    CollectionState, EnvironmentState, ModalKind, ModalState, PersistenceState,
-    RequestSessionState, SidebarState,
-};
+use crate::state::{CollectionState, ModalKind, ModalState, RequestSessionState, SidebarState};
 use crate::theme::theme;
 use gpui_kit::assets::IconName;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::scroll::ScrollableElement as _;
-use gpui_kit::component::separator::Separator;
 use gpui_kit::component::Icon;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -18,8 +14,6 @@ use gpui_kit::{
 #[derive(IntoElement)]
 pub struct CommandPalette {
     workspace_state: Entity<CollectionState>,
-    env_state: Entity<EnvironmentState>,
-    persistence_state: Entity<PersistenceState>,
     modal_state: Entity<ModalState>,
     sidebar_state: Entity<SidebarState>,
     editor_state: Entity<RequestSessionState>,
@@ -28,16 +22,12 @@ pub struct CommandPalette {
 impl CommandPalette {
     pub fn new(
         workspace_state: Entity<CollectionState>,
-        env_state: Entity<EnvironmentState>,
-        persistence_state: Entity<PersistenceState>,
         modal_state: Entity<ModalState>,
         sidebar_state: Entity<SidebarState>,
         editor_state: Entity<RequestSessionState>,
     ) -> Self {
         Self {
             workspace_state,
-            env_state,
-            persistence_state,
             modal_state,
             sidebar_state,
             editor_state,
@@ -45,9 +35,8 @@ impl CommandPalette {
     }
 }
 
-/// One filtered request row: (rank, id, name, full_path, folder_path, method).
+/// One request row: (id, name, full_path, folder_path, method).
 type PaletteHit = (
-    usize,
     String,
     String,
     String,
@@ -55,22 +44,18 @@ type PaletteHit = (
     zest_core::models::HttpMethod,
 );
 
-/// Cached palette filter results, keyed by (query, tree_version,
-/// url_version, recent_len). The expensive folder-path resolution is
-/// memoized inside each rebuild instead of re-walking the folder chain for
-/// every request on every keystroke.
+/// Cached search results, keyed by query and collection revisions.
 #[derive(Default)]
 struct PaletteCache {
-    key: Option<(String, usize, usize, usize)>,
+    key: Option<(String, usize, usize)>,
     requests: Vec<PaletteHit>,
 }
 
-fn rebuild_palette_cache(
-    cache: &mut PaletteCache,
+fn request_hits<'a>(
     ws: &CollectionState,
-    per: &PersistenceState,
-    q: &str,
-) {
+    requests: impl Iterator<Item = &'a zest_core::models::RequestItem>,
+    query: Option<&str>,
+) -> Vec<PaletteHit> {
     let by_id: std::collections::HashMap<&str, &zest_core::models::Folder> =
         ws.folders().iter().map(|f| (f.id.as_str(), f)).collect();
 
@@ -101,28 +86,12 @@ fn rebuild_palette_cache(
 
     let mut folder_paths: std::collections::HashMap<String, String> =
         std::collections::HashMap::new();
-    for f in ws.folders() {
-        resolve_path(&f.id, &by_id, &mut folder_paths, 0);
-    }
-
-    let recent_len = per.local_state.recent.len();
-    let recent_index: std::collections::HashMap<&str, usize> = per
-        .local_state
-        .recent
-        .iter()
-        .enumerate()
-        .map(|(i, id)| (id.as_str(), i))
-        .collect();
-
-    cache.requests = ws
-        .requests()
-        .iter()
+    requests
         .filter_map(|r| {
             let folder_path = r
                 .folder_id
                 .as_ref()
-                .and_then(|fid| folder_paths.get(fid))
-                .cloned()
+                .map(|fid| resolve_path(fid, &by_id, &mut folder_paths, 0))
                 .unwrap_or_default();
             let req_name = crate::components::common::request_label::effective_request_name(r);
             let full_path = if folder_path.is_empty() {
@@ -131,36 +100,22 @@ fn rebuild_palette_cache(
                 format!("{} / {}", folder_path, req_name)
             };
 
-            let matches = q.is_empty()
-                || full_path.to_lowercase().contains(q)
-                || r.url.to_lowercase().contains(q);
-            if !matches {
+            if query.is_some_and(|q| {
+                !full_path.to_lowercase().contains(q) && !r.url.to_lowercase().contains(q)
+            }) {
                 return None;
             }
 
-            let rank = recent_index
-                .get(r.id.as_str())
-                .copied()
-                .unwrap_or(recent_len + 100);
-            Some((
-                rank,
-                r.id.clone(),
-                req_name,
-                full_path,
-                folder_path,
-                r.method,
-            ))
+            Some((r.id.clone(), req_name, full_path, folder_path, r.method))
         })
-        .collect();
-    cache.requests.sort_by_key(|(rank, _, _, _, _, _)| *rank);
-    cache.requests.truncate(50);
+        .take(if query.is_some() { 50 } else { usize::MAX })
+        .collect()
 }
 
 impl RenderOnce for CommandPalette {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let t = theme();
 
-        let env_clone = self.env_state.clone();
         let modal_clone = self.modal_state.clone();
         let sb_clone = self.sidebar_state.clone();
         let ed_clone = self.editor_state.clone();
@@ -169,9 +124,8 @@ impl RenderOnce for CommandPalette {
             gpui_kit::SharedString::from("cmd-palette-search-holder"),
             cx,
             |window, cx| {
-                let inp = cx.new(|cx| {
-                    InputState::new(window, cx).placeholder("Search requests or environments...")
-                });
+                let inp =
+                    cx.new(|cx| InputState::new(window, cx).placeholder("Search requests..."));
                 let sub = cx.subscribe_in(&inp, window, {
                     let modal_s = modal_clone.clone();
                     move |_, _, event, _, cx| {
@@ -189,38 +143,28 @@ impl RenderOnce for CommandPalette {
 
         let search_input = cmd_holder.read(cx).0.clone();
         search_input.update(cx, |s, cx| s.focus(window, cx));
-        let q = search_input.read(cx).value().to_lowercase();
+        let q = search_input.read(cx).value().trim().to_lowercase();
+        let show_recent = q.is_empty();
 
-        let matched_requests: Vec<PaletteHit> = {
-            let ws = self.workspace_state.read(cx);
-            let per = self.persistence_state.read(cx);
-            let cache = &cmd_holder.read(cx).2;
-            let mut cache = cache.borrow_mut();
-            let key = (
-                q.clone(),
-                ws.tree_version,
-                ws.url_version,
-                per.local_state.recent.len(),
-            );
+        let ws = self.workspace_state.read(cx);
+        let matched_requests = if show_recent {
+            let requests = self
+                .editor_state
+                .read(cx)
+                .recent_requests()
+                .filter_map(|id| ws.find_request(id));
+            request_hits(ws, requests, None)
+        } else {
+            let mut cache = cmd_holder.read(cx).2.borrow_mut();
+            let key = (q.clone(), ws.tree_version, ws.url_version);
             if cache.key.as_ref() != Some(&key) {
-                rebuild_palette_cache(&mut cache, ws, per, &q);
+                cache.requests = request_hits(ws, ws.requests().iter(), Some(&q));
                 cache.key = Some(key);
             }
             cache.requests.clone()
         };
 
-        let filtered_envs: Vec<(String, String)> = {
-            let env = self.env_state.read(cx);
-            env.environments
-                .iter()
-                .filter(|e| q.is_empty() || e.name.to_lowercase().contains(&q))
-                .map(|e| (e.id.clone(), e.name.clone()))
-                .collect()
-        };
-
         let has_matched_requests = !matched_requests.is_empty();
-        let has_filtered_envs = !filtered_envs.is_empty();
-        let is_empty = !has_matched_requests && !has_filtered_envs;
 
         div()
             .id("cmd-palette-overlay")
@@ -286,7 +230,7 @@ impl RenderOnce for CommandPalette {
                     .child(
                         div()
                             .px(px(12.))
-                            .py(px(8.))
+                            .py(px(4.))
                             .border_b_1()
                             .border_color(t.border)
                             .flex()
@@ -347,42 +291,48 @@ impl RenderOnce for CommandPalette {
                                     .child("Esc")
                             }),
                     )
-                    // Items List: Switch Request & Switch Environment
                     .child(
                         div()
                             .flex_1()
+                            .min_h(px(0.))
                             .overflow_y_scrollbar()
-                            .p(px(6.))
+                            .p(px(4.))
                             .flex()
                             .flex_col()
-                            .gap(px(4.))
+                            .gap(px(1.))
                             .when(
-                                is_empty,
+                                !has_matched_requests,
                                 |this| {
                                     this.child(
                                         div()
                                             .px(px(12.))
-                                            .py(px(16.))
+                                            .py(px(10.))
                                             .text_center()
                                             .text_xs()
                                             .text_color(t.text_muted)
-                                            .child("No matching requests or environments found."),
+                                            .child(if show_recent {
+                                                "No recent requests."
+                                            } else {
+                                                "No matching requests found."
+                                            }),
                                     )
                                 },
                             )
                             // List Requests
                             .when(has_matched_requests, |this| {
-                                this.child(
-                                    div()
-                                        .px(px(8.))
-                                        .pt(px(2.))
-                                        .text_xs()
-                                        .font_weight(gpui_kit::FontWeight::BOLD)
-                                        .text_color(t.text_muted)
-                                        .child("SWITCH REQUEST"),
-                                )
+                                this.when(show_recent, |this| {
+                                    this.child(
+                                        div()
+                                            .px(px(8.))
+                                            .py(px(2.))
+                                            .text_xs()
+                                            .font_weight(gpui_kit::FontWeight::BOLD)
+                                            .text_color(t.text_muted)
+                                            .child("RECENT REQUESTS"),
+                                    )
+                                })
                                 .children(matched_requests.into_iter().map(
-                                    |(_, req_id, req_name, full_path, folder_path, req_method)| {
+                                    |(req_id, req_name, full_path, folder_path, req_method)| {
                                         let modal_s = modal_clone.clone();
                                         let sb_s = sb_clone.clone();
                                         let ed_s = ed_clone.clone();
@@ -390,8 +340,9 @@ impl RenderOnce for CommandPalette {
 
                                         div()
                                             .id(format!("cmd-req-{}", req_id))
+                                            .h(px(24.))
+                                            .flex_shrink_0()
                                             .px(px(8.))
-                                            .py(px(6.))
                                             .rounded(px(4.))
                                             .hover(|s| s.bg(t.bg_hover))
                                             .cursor_pointer()
@@ -460,54 +411,6 @@ impl RenderOnce for CommandPalette {
                                             )
                                     },
                                 ))
-                            })
-                            // Switch Environment
-                            .when(has_filtered_envs, |this| {
-                                this.when(has_matched_requests, |this| {
-                                    this.child(Separator::horizontal().my(px(4.)))
-                                })
-                                .child(
-                                    div()
-                                        .px(px(8.))
-                                        .pt(px(2.))
-                                        .text_xs()
-                                        .font_weight(gpui_kit::FontWeight::BOLD)
-                                        .text_color(t.text_muted)
-                                        .child("SWITCH ENVIRONMENT"),
-                                )
-                                .children(filtered_envs.into_iter().map(|(env_id, env_name)| {
-                                    let env_s = env_clone.clone();
-                                    let modal_s = modal_clone.clone();
-
-                                    div()
-                                        .id(format!("cmd-env-{}", env_id))
-                                        .px(px(8.))
-                                        .py(px(6.))
-                                        .rounded(px(4.))
-                                        .hover(|s| s.bg(t.bg_hover))
-                                        .cursor_pointer()
-                                        .flex()
-                                        .items_center()
-                                        .gap(px(8.))
-                                        .on_click(move |_, _, cx| {
-                                            env_s.update(cx, |state, cx| {
-                                                state.set_active_environment(
-                                                    Some(env_id.clone()),
-                                                    cx,
-                                                );
-                                            });
-                                            modal_s.update(cx, |state, cx| {
-                                                state.close(ModalKind::CommandPalette, cx);
-                                            });
-                                        })
-                                        .child("●")
-                                        .child(
-                                            div()
-                                                .text_sm()
-                                                .text_color(t.text_primary)
-                                                .child(format!("Switch to: {}", env_name)),
-                                        )
-                                }))
                             }),
                     ),
             )

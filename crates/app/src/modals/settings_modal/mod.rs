@@ -4,7 +4,7 @@ mod network_tab;
 mod shortcuts_tab;
 
 use crate::modals::Modal;
-use crate::state::{ModalKind, ModalState, SettingsTab, WorkspaceState};
+use crate::state::{ModalKind, ModalState, RequestSessionState, SettingsTab, WorkspaceState};
 use crate::theme::theme;
 use gpui_kit::assets::IconName;
 use gpui_kit::component::scroll::ScrollableElement as _;
@@ -19,13 +19,19 @@ use gpui_kit::{
 pub struct SettingsModal {
     workspace_state: Entity<WorkspaceState>,
     modal_state: Entity<ModalState>,
+    session: Entity<RequestSessionState>,
 }
 
 impl SettingsModal {
-    pub fn new(workspace_state: Entity<WorkspaceState>, modal_state: Entity<ModalState>) -> Self {
+    pub fn new(
+        workspace_state: Entity<WorkspaceState>,
+        modal_state: Entity<ModalState>,
+        session: Entity<RequestSessionState>,
+    ) -> Self {
         Self {
             workspace_state,
             modal_state,
+            session,
         }
     }
 }
@@ -191,10 +197,13 @@ impl RenderOnce for SettingsModal {
                                     .overflow_y_scrollbar()
                                     .p(px(20.))
                                     .child(match active_tab {
-                                        SettingsTab::General => {
-                                            general_tab::render_general_tab(&modal_clone, cx)
-                                                .into_any_element()
-                                        }
+                                        SettingsTab::General => general_tab::render_general_tab(
+                                            &modal_clone,
+                                            &self.session,
+                                            window,
+                                            cx,
+                                        )
+                                        .into_any_element(),
                                         SettingsTab::Network => {
                                             network_tab::render_network_tab(cx).into_any_element()
                                         }

@@ -5,114 +5,31 @@ use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::empty::{
     Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyMediaVariant, EmptyTitle,
 };
-use gpui_kit::component::Icon;
+use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{div, px, Entity, IntoElement, ParentElement, Styled};
 
 pub fn render_diff_view_toggle(
     view_mode: DiffViewMode,
     view_mode_entity: Entity<DiffViewMode>,
-) -> gpui_kit::AnyElement {
+) -> Button {
     let t = theme();
-    let is_split = view_mode == DiffViewMode::Split;
-    let is_unified = view_mode == DiffViewMode::Unified;
+    let (next_mode, tooltip, icon_color) = match view_mode {
+        DiffViewMode::Split => (DiffViewMode::Unified, "Show unified diff", t.icon_muted),
+        DiffViewMode::Unified => (DiffViewMode::Split, "Show split diff", t.primary),
+    };
 
-    div()
-        .flex()
-        .items_center()
-        .gap(px(2.))
-        .p(px(2.))
-        .rounded(px(4.))
-        .bg(t.bg_sidebar)
-        .border_1()
-        .border_color(t.border)
-        .child({
-            let st = view_mode_entity.clone();
-            Button::new("btn-diff-split")
-                .ghost()
-                .compact()
-                .px(px(6.))
-                .py(px(2.))
-                .h(px(22.))
-                .rounded(px(3.))
-                .bg(if is_split {
-                    t.bg_card
-                } else {
-                    gpui_kit::transparent_black()
-                })
-                .border_1()
-                .border_color(if is_split {
-                    t.border
-                } else {
-                    gpui_kit::transparent_black()
-                })
-                .tooltip("Split (Side-by-Side) Diff")
-                .on_click(move |_, _, cx| {
-                    st.update(cx, |m, cx| {
-                        *m = DiffViewMode::Split;
-                        cx.notify();
-                    });
-                })
-                .child(
-                    div()
-                        .text_xs()
-                        .font_weight(if is_split {
-                            gpui_kit::FontWeight::SEMIBOLD
-                        } else {
-                            gpui_kit::FontWeight::NORMAL
-                        })
-                        .text_color(if is_split {
-                            t.text_primary
-                        } else {
-                            t.text_muted
-                        })
-                        .child("Split"),
-                )
+    Button::new("btn-diff-view-toggle")
+        .ghost()
+        .xsmall()
+        .icon(Icon::new(IconName::TextAlignStart).text_color(icon_color))
+        .tooltip(tooltip)
+        .on_click(move |_, _, cx| {
+            view_mode_entity.update(cx, |mode, cx| {
+                *mode = next_mode;
+                cx.notify();
+            });
         })
-        .child({
-            let st = view_mode_entity.clone();
-            Button::new("btn-diff-unified")
-                .ghost()
-                .compact()
-                .px(px(6.))
-                .py(px(2.))
-                .h(px(22.))
-                .rounded(px(3.))
-                .bg(if is_unified {
-                    t.bg_card
-                } else {
-                    gpui_kit::transparent_black()
-                })
-                .border_1()
-                .border_color(if is_unified {
-                    t.border
-                } else {
-                    gpui_kit::transparent_black()
-                })
-                .tooltip("Unified Diff")
-                .on_click(move |_, _, cx| {
-                    st.update(cx, |m, cx| {
-                        *m = DiffViewMode::Unified;
-                        cx.notify();
-                    });
-                })
-                .child(
-                    div()
-                        .text_xs()
-                        .font_weight(if is_unified {
-                            gpui_kit::FontWeight::SEMIBOLD
-                        } else {
-                            gpui_kit::FontWeight::NORMAL
-                        })
-                        .text_color(if is_unified {
-                            t.text_primary
-                        } else {
-                            t.text_muted
-                        })
-                        .child("Unified"),
-                )
-        })
-        .into_any_element()
 }
 
 pub fn render_diff_content(

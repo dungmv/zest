@@ -4,9 +4,9 @@ use crate::services::GitService;
 use crate::state::CollectionState;
 use gpui_kit::component::input::{Copy, SelectAll};
 use gpui_kit::{
-    div, point, px, size, AppContext as _, Bounds, Entity, IntoElement, Modifiers, ParentElement,
-    Render, ScrollDelta, ScrollEvent, Styled, TestAppContext, VisualTestContext, Window,
-    WindowBounds, WindowOptions,
+    div, point, px, size, AppContext as _, Bounds, Entity, IntoElement, Modifiers, MouseButton,
+    ParentElement, Render, ScrollDelta, ScrollEvent, Styled, TestAppContext, VisualTestContext,
+    Window, WindowBounds, WindowOptions,
 };
 use std::sync::Arc;
 use zest_core::git::{GitFileStatus, GitStatusItem};
@@ -161,5 +161,22 @@ fn commit_modal_virtualizes_1589_changes(cx: &mut TestAppContext) {
         assert_eq!(git.modal.selected_commit_files.len(), 1588);
     });
     cx.run_until_parked();
+    assert!(cx.debug_bounds("git-change-row-file-1588").is_some());
+
+    let sidebar = cx.debug_bounds("git-commit-sidebar").unwrap();
+    assert_eq!(sidebar.size.width, px(350.));
+    let divider = point(sidebar.origin.x + sidebar.size.width, sidebar.center().y);
+    let target = divider + point(px(100.), px(0.));
+    cx.simulate_mouse_down(divider, MouseButton::Left, Modifiers::none());
+    cx.simulate_mouse_move(
+        divider + point(px(10.), px(0.)),
+        Some(MouseButton::Left),
+        Modifiers::none(),
+    );
+    cx.simulate_mouse_move(target, Some(MouseButton::Left), Modifiers::none());
+    cx.simulate_mouse_up(target, MouseButton::Left, Modifiers::none());
+
+    let resized_sidebar = cx.debug_bounds("git-commit-sidebar").unwrap();
+    assert_eq!(resized_sidebar.size.width, px(450.));
     assert!(cx.debug_bounds("git-change-row-file-1588").is_some());
 }

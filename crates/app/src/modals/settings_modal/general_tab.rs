@@ -1,12 +1,19 @@
-use crate::state::ModalState;
+use crate::settings::AppPreferences;
+use crate::state::{ModalState, RequestSessionState};
 use crate::theme::{theme, ThemePreference};
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_kit::component::Icon;
-use gpui_kit::{div, px, App, Entity, IntoElement, ParentElement, Styled};
+use gpui_kit::{div, px, App, AppContext as _, Entity, IntoElement, ParentElement, Styled, Window};
 
-pub fn render_general_tab(modal_state: &Entity<ModalState>, cx: &App) -> impl IntoElement {
+pub fn render_general_tab(
+    modal_state: &Entity<ModalState>,
+    session: &Entity<RequestSessionState>,
+    window: &mut Window,
+    cx: &mut App,
+) -> impl IntoElement {
     let t = theme();
     let cur_pref = crate::settings::AppPreferences::read(cx).theme;
     let is_vertical_split = crate::settings::AppPreferences::read(cx).split_layout_vertical;
@@ -244,5 +251,73 @@ pub fn render_general_tab(modal_state: &Entity<ModalState>, cx: &App) -> impl In
                             )
                         }),
                 ),
+        )
+        .child(render_recent_request_limit(session, window, cx))
+}
+
+fn render_recent_request_limit(
+    session: &Entity<RequestSessionState>,
+    window: &mut Window,
+    cx: &mut App,
+) -> impl IntoElement {
+    let t = theme();
+    let holder = window.use_keyed_state("recent-request-limit", cx, |window, cx| {
+        let limit = AppPreferences::read(cx).recent_request_limit;
+        let input = cx.new(|cx| {
+            InputState::new(window, cx)
+                .default_value(limit.to_string())
+                .validate(|value, _| value.is_empty() || value.parse::<usize>().is_ok())
+        });
+        let session = session.clone();
+        let subscription = cx.subscribe_in(&input, window, move |_, input, event, window, cx| {
+            if matches!(event, InputEvent::PressEnter { .. } | InputEvent::Blur) {
+                let current = AppPreferences::read(cx).recent_request_limit;
+                let value = input.read(cx).value();
+                let limit = value.parse::<usize>().unwrap_or(current);
+                if limit != current {
+                    AppPreferences::set_recent_request_limit(cx, limit);
+                    session.update(cx, |session, _| session.trim_recent_requests(limit));
+                }
+                let normalized = limit.to_string();
+                if value.as_str() != normalized {
+                    input.update(cx, |input, cx| input.set_value(normalized, window, cx));
+                }
+            }
+        });
+        (input, subscription)
+    });
+
+    div()
+        .w_full()
+        .p(px(12.))
+        .rounded(px(6.))
+        .bg(t.bg_app)
+        .border_1()
+        .border_color(t.border)
+        .flex()
+        .items_center()
+        .justify_between()
+        .gap(px(16.))
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(3.))
+                .child(
+                    div()
+                        .text_xs()
+                        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                        .text_color(t.text_primary)
+                        .child("Recent Requests Limit"),
+                )
+                .child(div().text_xs().text_color(t.text_muted).child(
+                    "Number of recent requests in the Command Palette. Set to 0 to disable.",
+                )),
+        )
+        .child(
+            div()
+                .w(px(80.))
+                .flex_shrink_0()
+                .child(Input::new(&holder.read(cx).0)),
         )
 }

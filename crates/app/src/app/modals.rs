@@ -50,6 +50,7 @@ pub fn attach_modal_overlays(root: Div, entities: ModalOverlayEntities, cx: &mut
             SettingsModal::new(
                 entities.workspace_state.clone(),
                 entities.modal_state.clone(),
+                entities.editor_state.clone(),
             )
             .into_any_element(),
         ),
@@ -90,8 +91,6 @@ pub fn attach_modal_overlays(root: Div, entities: ModalOverlayEntities, cx: &mut
         Some(ModalKind::CommandPalette) => root.child(
             CommandPalette::new(
                 entities.collection_state.clone(),
-                entities.env_state.clone(),
-                entities.persistence_state.clone(),
                 entities.modal_state.clone(),
                 entities.sidebar_state.clone(),
                 entities.editor_state.clone(),

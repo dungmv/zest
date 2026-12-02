@@ -209,19 +209,10 @@ pub fn handle_collection_event(
                 }
             });
 
-            // 2. Follow active request pointer if active request was moved/renamed
-            let new_active = {
-                let ed_ref = this.state.session.read(cx);
-                pairs.iter().find_map(|(old, new)| {
-                    (ed_ref.active_request_id.as_deref() == Some(old.as_str())).then(|| new.clone())
-                })
-            };
-            if let Some(new_id) = new_active {
-                this.state.session.update(cx, |ed, cx| {
-                    ed.active_request_id = Some(new_id);
-                    cx.notify();
-                });
-            }
+            // 2. Follow moved or renamed requests in the session.
+            this.state
+                .session
+                .update(cx, |session, cx| session.remap_request_ids(pairs, cx));
 
             // 3. Remap persistence state unsaved requests / active request
             let collection = this.state.collection.clone();
@@ -246,6 +237,12 @@ pub fn handle_collection_event(
             });
         }
         CollectionEvent::RequestsReloaded { req_ids } => {
+            if req_ids.is_none() {
+                this.state.session.update(cx, |session, cx| {
+                    let collection = this.state.collection.read(cx);
+                    session.retain_recent_requests(|id| collection.find_request(id).is_some());
+                });
+            }
             // Startup restore replay: the workspace scans asynchronously, so
             // the first `RequestsReloaded` after AppView::new carries the
             // initial data.
@@ -325,6 +322,9 @@ pub fn handle_collection_event(
                 .reconcile_import(environments.clone());
         }
         CollectionEvent::RequestDeleted(id) => {
+            this.state.session.update(cx, |session, _| {
+                session.retain_recent_requests(|recent_id| recent_id != id);
+            });
             this.state
                 .persistence
                 .update(cx, |persistence, cx| persistence.cancel_request(id, cx));
