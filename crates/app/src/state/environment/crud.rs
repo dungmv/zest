@@ -3,7 +3,7 @@ use crate::services::workspace_io;
 use crate::state::EnvironmentEvent;
 use gpui_kit::Context;
 use std::sync::Arc;
-use zest_core::models::Environment;
+use zest_core::models::{Environment, GLOBALS_ENV_ID};
 
 impl EnvironmentState {
     pub fn create_environment(&mut self, name: Option<String>, cx: &mut Context<Self>) -> String {
@@ -96,11 +96,11 @@ impl EnvironmentState {
 
     pub fn rename_environment(&mut self, env_id: &str, new_name: String, cx: &mut Context<Self>) {
         let trimmed = new_name.trim();
-        if env_id == "globals" || trimmed == env_id {
+        if env_id == GLOBALS_ENV_ID || trimmed == env_id {
             return;
         }
         if trimmed.is_empty()
-            || trimmed.eq_ignore_ascii_case("globals")
+            || trimmed.eq_ignore_ascii_case(GLOBALS_ENV_ID)
             || trimmed.starts_with('.')
             || trimmed.contains(['/', '\\', ':'])
         {
@@ -118,7 +118,7 @@ impl EnvironmentState {
     }
 
     pub fn delete_environment(&mut self, env_id: &str, cx: &mut Context<Self>) {
-        if env_id != "globals" {
+        if env_id != GLOBALS_ENV_ID {
             cx.emit(EnvironmentEvent::DeleteRequested(env_id.to_string()));
         }
     }

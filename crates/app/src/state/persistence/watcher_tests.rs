@@ -1,7 +1,7 @@
 use super::*;
 use crate::state::persistence::tests::setup_test_workspace;
 use gpui_kit::AppContext as _;
-use zest_core::models::{HttpMethod, Protocol};
+use zest_core::models::{HttpMethod, Protocol, GLOBALS_ENV_ID};
 use zest_core::storage::{WorkspaceMeta, WorkspaceStore};
 
 #[gpui_kit::test]
@@ -389,7 +389,7 @@ async fn test_watcher_env_conflict_and_tree_changed_preserves_dirty(
     });
     let glob_snap = env_state.read_with(cx, |env, _| env.global_environment.clone());
     per_state.update(cx, |per, cx| {
-        per.schedule_save_globals(glob_snap, cx);
+        per.schedule_save_environment(GLOBALS_ENV_ID.to_string(), glob_snap, cx);
         per.changes
             .environments
             .insert("globals".to_string(), "conflict".to_string());

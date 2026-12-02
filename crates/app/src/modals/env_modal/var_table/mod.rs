@@ -7,7 +7,7 @@ use gpui_kit::{
     ScrollHandle, Subscription, Window,
 };
 use rows::render_var_table;
-use zest_core::models::{Environment, EnvironmentVariable};
+use zest_core::models::{Environment, EnvironmentVariable, GLOBALS_ENV_ID};
 
 struct EnvVarRowInputs {
     key_input: Entity<InputState>,
@@ -44,7 +44,7 @@ impl EnvVarTable {
             .env_modal
             .selected_id
             .clone()
-            .unwrap_or_else(|| "globals".to_string());
+            .unwrap_or_else(|| GLOBALS_ENV_ID.to_string());
         let search_input =
             cx.new(|cx| InputState::new(window, cx).placeholder("Search variables…"));
         let sub_search = cx.subscribe(&search_input, |this, input, event: &InputEvent, cx| {
@@ -105,14 +105,8 @@ impl EnvVarTable {
                 EnvironmentEvent::EnvironmentModified(name) => {
                     if this
                         .bound_environment(cx)
-                        .is_some_and(|env| env.name == *name)
+                        .is_some_and(|env| env.storage_name() == name)
                     {
-                        this.reconcile_structure(window, cx);
-                        cx.notify();
-                    }
-                }
-                EnvironmentEvent::GlobalsModified => {
-                    if this.bound_env_id == "globals" {
                         this.reconcile_structure(window, cx);
                         cx.notify();
                     }
@@ -191,25 +185,17 @@ impl EnvVarTable {
             .env_modal
             .selected_id
             .clone()
-            .unwrap_or_else(|| "globals".to_string())
+            .unwrap_or_else(|| GLOBALS_ENV_ID.to_string())
     }
 
     fn target_variables(&self, cx: &Context<Self>) -> Vec<EnvironmentVariable> {
-        if self.bound_env_id == "globals" {
-            self.env_state.read(cx).global_environment.variables.clone()
-        } else {
-            self.bound_environment(cx)
-                .map(|env| env.variables.clone())
-                .unwrap_or_default()
-        }
+        self.bound_environment(cx)
+            .map(|env| env.variables.clone())
+            .unwrap_or_default()
     }
 
     fn bound_environment<'a>(&self, cx: &'a App) -> Option<&'a Environment> {
-        self.env_state
-            .read(cx)
-            .environments
-            .iter()
-            .find(|e| e.id == self.bound_env_id || e.name == self.bound_env_id)
+        self.env_state.read(cx).environment(&self.bound_env_id)
     }
 
     fn rebuild_for_env(&mut self, next_id: String, window: &mut Window, cx: &mut Context<Self>) {
@@ -453,7 +439,7 @@ mod tests {
 
         assert_eq!(table.read_with(&vcx, |t, _| t.row_count()), 0);
 
-        // 1. Adding a variable in globals appends a row via GlobalsModified -> reconcile_structure
+        // 1. Adding a variable in globals appends a row via EnvironmentModified.
         env_state.update(&mut vcx, |env, cx| {
             env.add_variable("globals", cx);
             env.update_variable_key("globals", 0, "BASE_URL".to_string(), cx);

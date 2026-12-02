@@ -11,7 +11,7 @@ use gpui_kit::{
     div, px, Div, Entity, InteractiveElement as _, IntoElement, MouseButton, ParentElement,
     SharedString, StatefulInteractiveElement as _, Styled,
 };
-use zest_core::models::Environment;
+use zest_core::models::{Environment, GLOBALS_ENV_ID};
 
 pub(super) struct EnvListProps {
     pub env_state: Entity<EnvironmentState>,
@@ -74,7 +74,8 @@ pub(super) fn render_env_list_sidebar(props: EnvListProps) -> Div {
                         .justify_between()
                         .on_click(move |_, _, cx| {
                             modal_s.update(cx, |state, cx| {
-                                state.select_modal_environment(Some("globals".to_string()), cx);
+                                state
+                                    .select_modal_environment(Some(GLOBALS_ENV_ID.to_string()), cx);
                             });
                         })
                         .child(

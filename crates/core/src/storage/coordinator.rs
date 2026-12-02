@@ -9,7 +9,6 @@ use std::time::Duration;
 pub enum PersistTarget {
     Request(String),     // rel_path, e.g. "auth/login.yaml"
     Environment(String), // env_name, e.g. "dev"
-    Globals,
     WorkspaceMeta,
     FolderMeta(String), // folder_rel, e.g. "auth"
     Pins,
@@ -22,7 +21,6 @@ impl PersistTarget {
         match self {
             Self::Request(p) => format!("req:{}", p),
             Self::Environment(n) => format!("env:{}", n),
-            Self::Globals => "globals".to_string(),
             Self::WorkspaceMeta => "ws_meta".to_string(),
             Self::FolderMeta(f) => format!("folder:{}", f),
             Self::Pins => "pins".to_string(),
@@ -40,7 +38,6 @@ pub enum PersistPayload {
         name: String,
         env: Box<Environment>,
     },
-    Globals(Box<Environment>),
     WorkspaceMeta(Box<WorkspaceMeta>),
     FolderMeta {
         folder_rel: String,
@@ -64,10 +61,6 @@ impl PersistPayload {
             Self::Environment { name, env } => {
                 let (file, secrets) = EnvironmentFile::from_environment(env);
                 store.save_environment_values(name, &file, &secrets)?;
-            }
-            Self::Globals(env) => {
-                let (file, secrets) = EnvironmentFile::from_environment(env);
-                store.save_environment_values("globals", &file, &secrets)?;
             }
             Self::WorkspaceMeta(meta) => {
                 store.save_workspace_meta(meta)?;

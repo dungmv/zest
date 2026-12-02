@@ -1,5 +1,5 @@
 use super::{EnvironmentFile, WorkspaceStore};
-use crate::models::Environment;
+use crate::models::{Environment, GLOBALS_ENV_ID};
 use std::collections::HashMap;
 
 /// A public environment file and the local values read alongside it.
@@ -37,7 +37,11 @@ impl EnvironmentRead {
     }
 
     pub fn to_environment(&self, name: &str) -> Environment {
-        let label = if name == "globals" { "Globals" } else { name };
+        let label = if name == GLOBALS_ENV_ID {
+            "Globals"
+        } else {
+            name
+        };
         self.file.to_environment(name, label, &self.secrets)
     }
 }
@@ -66,9 +70,7 @@ impl EnvironmentSnapshot {
             .filter_map(|name| load(name))
             .collect();
         environments.sort_by_key(|environment| environment.name.to_lowercase());
-        let globals = load("globals").unwrap_or_else(|| {
-            EnvironmentFile::default().to_environment("globals", "Globals", &HashMap::new())
-        });
+        let globals = load(GLOBALS_ENV_ID).unwrap_or_else(Environment::globals);
         Self {
             environments,
             globals,

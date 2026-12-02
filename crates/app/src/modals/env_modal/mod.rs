@@ -11,6 +11,7 @@ use detail_header::{render_detail_header, DetailHeaderProps};
 use env_list::{render_env_list_sidebar, EnvListProps};
 use gpui_kit::assets::IconName;
 use gpui_kit::{div, px, App, Entity, IntoElement, ParentElement, RenderOnce, Styled, Window};
+use zest_core::models::GLOBALS_ENV_ID;
 
 #[derive(IntoElement)]
 pub struct EnvironmentModal {
@@ -53,21 +54,13 @@ impl RenderOnce for EnvironmentModal {
             .env_modal
             .selected_id
             .clone()
-            .unwrap_or_else(|| "globals".to_string());
-        let is_global_selected = selected_id == "globals";
-        let selected_custom_env = envs.iter().find(|e| e.id == selected_id).cloned();
-
-        let conflict_lookup_key = if is_global_selected {
-            "globals"
-        } else {
-            selected_custom_env
-                .as_ref()
-                .map(|e| e.name.as_str())
-                .unwrap_or(selected_id.as_str())
-        };
-        let active_conflict = per
-            .environment_conflict(conflict_lookup_key)
-            .map(str::to_owned);
+            .unwrap_or_else(|| GLOBALS_ENV_ID.to_string());
+        let is_global_selected = selected_id == GLOBALS_ENV_ID;
+        let selected_env = ws.environment(&selected_id);
+        let conflict_key = selected_env
+            .map_or(selected_id.as_str(), |env| env.storage_name())
+            .to_owned();
+        let active_conflict = per.environment_conflict(&conflict_key).map(str::to_owned);
 
         let renaming_env_id = sidebar.renaming_env_id().map(ToString::to_string);
         let rename_env_input = sidebar.rename_env_input().cloned();
@@ -103,9 +96,9 @@ impl RenderOnce for EnvironmentModal {
                                 DetailHeaderProps {
                                     env_state: self.env_state,
                                     persistence_state: self.persistence_state,
-                                    selected_id,
                                     is_global_selected,
-                                    selected_custom_env,
+                                    environment_name: selected_env.map(|env| env.name.clone()),
+                                    conflict_key,
                                     active_conflict,
                                     var_table: self.var_table.clone(),
                                 },

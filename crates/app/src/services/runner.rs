@@ -13,7 +13,7 @@ use gpui_kit::{App, Entity};
 use std::sync::Arc;
 use tokio::sync::{mpsc, oneshot};
 use zest_core::http::ReqwestExecutor;
-use zest_core::models::{Environment, EnvironmentVariable, Protocol, RequestItem};
+use zest_core::models::{Environment, EnvironmentVariable, Protocol, RequestItem, GLOBALS_ENV_ID};
 use zest_core::storage::models::LocFile;
 use zest_core::ws::WebSocketStatus;
 
@@ -520,57 +520,29 @@ pub(crate) fn apply_env_mutations(
         return;
     }
     env_state.update(cx, |env, cx| {
-        if let Some(act_env) = env.active_environment_mut() {
-            for (k, v_opt) in mutations {
-                if let Some(val) = v_opt {
-                    if let Some(var) = act_env.variables.iter_mut().find(|v| v.key == *k) {
-                        var.current_value = val.clone();
+        let env_id = env
+            .active_environment()
+            .map_or(GLOBALS_ENV_ID, |active| active.id.as_str())
+            .to_string();
+        env.modify_variables(&env_id, cx, |variables| {
+            for (key, value) in mutations {
+                if let Some(value) = value {
+                    if let Some(variable) = variables.iter_mut().find(|v| v.key == *key) {
+                        variable.current_value = value.clone();
                     } else {
-                        act_env.variables.push(EnvironmentVariable {
-                            key: k.clone(),
-                            initial_value: "".to_string(),
-                            current_value: val.clone(),
-                            secret: false,
+                        variables.push(EnvironmentVariable {
+                            key: key.clone(),
+                            current_value: value.clone(),
+                            ..Default::default()
                         });
                     }
                 } else {
-                    act_env.variables.retain(|v| v.key != *k);
+                    variables.retain(|v| v.key != *key);
                 }
             }
-            let act_name = act_env.name.clone();
-            env.invalidate_cache();
-            cx.emit(crate::state::EnvironmentEvent::EnvironmentModified(
-                act_name,
-            ));
-            cx.emit(crate::state::EnvironmentEvent::EnvironmentsReloaded);
-            cx.notify();
-        } else {
-            for (k, v_opt) in mutations {
-                if let Some(val) = v_opt {
-                    if let Some(var) = env
-                        .global_environment
-                        .variables
-                        .iter_mut()
-                        .find(|v| v.key == *k)
-                    {
-                        var.current_value = val.clone();
-                    } else {
-                        env.global_environment.variables.push(EnvironmentVariable {
-                            key: k.clone(),
-                            initial_value: "".to_string(),
-                            current_value: val.clone(),
-                            secret: false,
-                        });
-                    }
-                } else {
-                    env.global_environment.variables.retain(|v| v.key != *k);
-                }
-            }
-            env.invalidate_cache();
-            cx.emit(crate::state::EnvironmentEvent::GlobalsModified);
-            cx.emit(crate::state::EnvironmentEvent::EnvironmentsReloaded);
-            cx.notify();
-        }
+            Some(())
+        });
+        cx.emit(crate::state::EnvironmentEvent::EnvironmentsReloaded);
     });
 }
 

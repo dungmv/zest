@@ -71,11 +71,7 @@ impl PersistenceState {
                 })
                 .await;
             let _ = this.update(cx, |state, cx| {
-                let target = if name == "globals" {
-                    PersistTarget::Globals
-                } else {
-                    PersistTarget::Environment(name.clone())
-                };
+                let target = PersistTarget::Environment(name.clone());
                 if !Arc::ptr_eq(&store, &state.store)
                     || state.writes.coordinator.is_dirty(&target)
                     || state.environments.contains(&name)
@@ -102,22 +98,8 @@ impl PersistenceState {
         cx: &mut Context<Self>,
     ) {
         self.changes.environments.remove(env_name);
-        if env_name == "globals" {
-            let env = env_state.read(cx).global_environment.clone();
-            self.enqueue_write(
-                PersistTarget::Globals,
-                PersistPayload::Globals(Box::new(env)),
-                Duration::from_millis(0),
-                cx,
-            );
-        } else if let Some(env) = env_state
-            .read(cx)
-            .environments
-            .iter()
-            .find(|e| e.name == env_name || e.id == env_name)
-            .cloned()
-        {
-            let name = env.name.clone();
+        if let Some(env) = env_state.read(cx).environment(env_name).cloned() {
+            let name = env.storage_name().to_string();
             self.enqueue_write(
                 PersistTarget::Environment(name.clone()),
                 PersistPayload::Environment {

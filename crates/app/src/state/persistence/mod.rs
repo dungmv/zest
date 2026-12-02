@@ -250,12 +250,6 @@ impl PersistenceState {
         self.enqueue_write(target, payload, Duration::from_millis(500), cx);
     }
 
-    pub fn schedule_save_globals(&mut self, env: Environment, cx: &mut Context<Self>) {
-        let target = PersistTarget::Globals;
-        let payload = PersistPayload::Globals(Box::new(env));
-        self.enqueue_write(target, payload, Duration::from_millis(500), cx);
-    }
-
     pub fn schedule_save_workspace_meta(&mut self, meta: WorkspaceMeta, cx: &mut Context<Self>) {
         let target = PersistTarget::WorkspaceMeta;
         let payload = PersistPayload::WorkspaceMeta(Box::new(meta));
@@ -294,11 +288,7 @@ impl PersistenceState {
     }
 
     fn cancel_environment(&mut self, env_name: &str, cx: &mut Context<Self>) {
-        let target = if env_name == "globals" {
-            PersistTarget::Globals
-        } else {
-            PersistTarget::Environment(env_name.to_string())
-        };
+        let target = PersistTarget::Environment(env_name.to_string());
         self.writes.cancel(&target);
         self.changes.environments.remove(env_name);
         self.changes.bump();

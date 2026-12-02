@@ -284,10 +284,8 @@ impl EventEmitter<ResponseEvent> for ResponseState {}
 pub enum EnvironmentEvent {
     /// Active environment selection changed.
     ActiveEnvironmentChanged(Option<String>),
-    /// Environment variables or metadata were modified.
+    /// Environment variables were modified. Carries the storage name.
     EnvironmentModified(String),
-    /// Globals variables were modified.
-    GlobalsModified,
     /// Environments were reloaded or externally/programmatically updated; UI inputs must re-sync.
     EnvironmentsReloaded,
     RenameRequested {

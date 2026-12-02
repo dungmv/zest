@@ -2,7 +2,7 @@ use super::*;
 use crate::state::{EnvironmentEvent, EnvironmentState};
 use gpui_kit::AppContext;
 use std::time::Duration;
-use zest_core::models::{Environment, HttpMethod, Protocol, RequestItem};
+use zest_core::models::{Environment, HttpMethod, Protocol, RequestItem, GLOBALS_ENV_ID};
 use zest_core::storage::{FsWorkspaceStore, WorkspaceStore};
 
 pub(super) fn setup_test_workspace(
@@ -157,7 +157,7 @@ fn test_environment_mutations_emit_events_and_update_state(cx: &mut gpui_kit::Te
         .any(|e| matches!(e, EnvironmentEvent::EnvironmentModified(n) if n == "testing")));
     assert!(events
         .iter()
-        .any(|e| matches!(e, EnvironmentEvent::GlobalsModified)));
+        .any(|e| matches!(e, EnvironmentEvent::EnvironmentModified(n) if n == GLOBALS_ENV_ID)));
 }
 
 #[gpui_kit::test]
@@ -176,7 +176,7 @@ fn test_persistence_state_write_behind_flush(cx: &mut gpui_kit::TestAppContext) 
         });
         per.schedule_save_environment("prod".to_string(), env, cx);
 
-        let mut globals = Environment::new("Globals");
+        let mut globals = Environment::globals();
         globals
             .variables
             .push(zest_core::models::EnvironmentVariable {
@@ -185,11 +185,11 @@ fn test_persistence_state_write_behind_flush(cx: &mut gpui_kit::TestAppContext) 
                 current_value: "global_val".to_string(),
                 secret: false,
             });
-        per.schedule_save_globals(globals, cx);
+        per.schedule_save_environment(GLOBALS_ENV_ID.to_string(), globals, cx);
 
         // Target should be pending/in-flight in coordinator
         assert!(per.is_target_dirty(&PersistTarget::Environment("prod".to_string())));
-        assert!(per.is_target_dirty(&PersistTarget::Globals));
+        assert!(per.is_target_dirty(&PersistTarget::Environment(GLOBALS_ENV_ID.to_string())));
 
         // Immediate flush
         per.flush_all(cx);

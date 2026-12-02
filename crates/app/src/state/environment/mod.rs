@@ -12,7 +12,7 @@ use super::EnvironmentEvent;
 use gpui_kit::Context;
 use std::collections::HashSet;
 use std::sync::{Arc, RwLock};
-use zest_core::models::Environment;
+use zest_core::models::{Environment, GLOBALS_ENV_ID};
 use zest_core::storage::WorkspaceStore;
 
 pub struct EnvironmentState {
@@ -38,7 +38,7 @@ impl EnvironmentState {
         Self {
             store,
             environments: Vec::new(),
-            global_environment: Environment::new("Globals"),
+            global_environment: Environment::globals(),
             active_environment_id: None,
             corrupt_secrets_warning: None,
             reserved_names: HashSet::new(),
@@ -56,14 +56,23 @@ impl EnvironmentState {
         }
     }
 
-    pub fn active_environment_mut(&mut self) -> Option<&mut Environment> {
-        self.invalidate_cache();
-        if let Some(env_id) = &self.active_environment_id {
+    pub fn environment(&self, id_or_name: &str) -> Option<&Environment> {
+        if id_or_name == GLOBALS_ENV_ID {
+            Some(&self.global_environment)
+        } else {
+            self.environments
+                .iter()
+                .find(|env| env.id == id_or_name || env.name == id_or_name)
+        }
+    }
+
+    fn environment_mut(&mut self, id_or_name: &str) -> Option<&mut Environment> {
+        if id_or_name == GLOBALS_ENV_ID {
+            Some(&mut self.global_environment)
+        } else {
             self.environments
                 .iter_mut()
-                .find(|e| &e.id == env_id || &e.name == env_id)
-        } else {
-            None
+                .find(|env| env.id == id_or_name || env.name == id_or_name)
         }
     }
 

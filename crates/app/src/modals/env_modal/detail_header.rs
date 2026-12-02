@@ -7,14 +7,13 @@ use gpui_kit::component::input::Input;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{div, px, App, Div, Entity, ParentElement, Styled};
-use zest_core::models::Environment;
 
 pub(super) struct DetailHeaderProps {
     pub env_state: Entity<EnvironmentState>,
     pub persistence_state: Entity<PersistenceState>,
-    pub selected_id: String,
     pub is_global_selected: bool,
-    pub selected_custom_env: Option<Environment>,
+    pub environment_name: Option<String>,
+    pub conflict_key: String,
     pub active_conflict: Option<String>,
     pub var_table: Entity<EnvVarTable>,
 }
@@ -23,22 +22,13 @@ pub(super) fn render_detail_header(props: DetailHeaderProps, cx: &App) -> Div {
     let t = theme();
     let ws_clone = props.env_state;
     let per_clone = props.persistence_state;
-    let selected_id = props.selected_id;
     let is_global_selected = props.is_global_selected;
-    let selected_custom_env = props.selected_custom_env;
+    let environment_name = props.environment_name;
+    let conflict_key = props.conflict_key;
     let active_conflict = props.active_conflict;
     let var_table = props.var_table;
     let search_input = var_table.read(cx).search_input().clone();
-    let has_environment = is_global_selected || selected_custom_env.is_some();
-
-    let conflict_key = if is_global_selected {
-        "globals".to_string()
-    } else {
-        selected_custom_env
-            .as_ref()
-            .map(|e| e.name.clone())
-            .unwrap_or_else(|| selected_id.clone())
-    };
+    let has_environment = environment_name.is_some();
 
     div()
         .flex()
@@ -146,7 +136,7 @@ pub(super) fn render_detail_header(props: DetailHeaderProps, cx: &App) -> Div {
                             )
                         })
                         .when(!is_global_selected, |this| {
-                            if let Some(custom) = &selected_custom_env {
+                            if let Some(name) = environment_name {
                                 this.child(
                                     div()
                                         .min_w(px(0.))
@@ -154,7 +144,7 @@ pub(super) fn render_detail_header(props: DetailHeaderProps, cx: &App) -> Div {
                                         .text_sm()
                                         .font_weight(gpui_kit::FontWeight::BOLD)
                                         .text_color(t.text_primary)
-                                        .child(custom.name.clone()),
+                                        .child(name),
                                 )
                             } else {
                                 this.child(div().text_sm().child("Select an environment"))

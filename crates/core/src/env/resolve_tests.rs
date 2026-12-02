@@ -12,7 +12,7 @@ fn make_var(key: &str, initial: &str, current: &str, secret: bool) -> Environmen
 
 #[test]
 fn test_resolve_variable_precedence_and_secret_masking() {
-    let mut globals = Environment::new("Globals");
+    let mut globals = Environment::globals();
     globals
         .variables
         .push(make_var("host", "global.example.com", "", false));
@@ -71,7 +71,7 @@ fn test_resolve_variable_precedence_and_secret_masking() {
 
 #[test]
 fn test_list_candidates_shadowing_and_filtering() {
-    let mut globals = Environment::new("Globals");
+    let mut globals = Environment::globals();
     globals
         .variables
         .push(make_var("baseUrl", "https://global.test", "", false));
@@ -155,7 +155,7 @@ fn effective_environment_matches_resolver_precedence() {
         current_value: String::new(),
         secret: false,
     };
-    let mut globals = Environment::new("Globals");
+    let mut globals = Environment::globals();
     globals.variables = vec![
         variable("HOST", "global"),
         variable("HOST", "duplicate"),

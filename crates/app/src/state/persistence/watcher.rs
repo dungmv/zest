@@ -176,9 +176,6 @@ impl PersistenceState {
                 PersistTarget::Environment(name) => {
                     dirty_envs.insert(name.clone());
                 }
-                PersistTarget::Globals => {
-                    dirty_envs.insert("globals".to_string());
-                }
                 _ => {}
             }
         }

@@ -2,8 +2,8 @@ use super::EnvironmentState;
 use crate::state::EnvironmentEvent;
 use gpui_kit::Context;
 use std::collections::HashSet;
-use zest_core::models::Environment;
-use zest_core::storage::{EnvironmentFile, EnvironmentRead, EnvironmentSnapshot};
+use zest_core::models::{Environment, GLOBALS_ENV_ID};
+use zest_core::storage::{EnvironmentRead, EnvironmentSnapshot};
 
 impl EnvironmentState {
     pub(crate) fn apply_snapshot(&mut self, snapshot: EnvironmentSnapshot) {
@@ -52,7 +52,7 @@ impl EnvironmentState {
                 .filter(|env| should_reload(&env.name)),
         );
         self.environments.sort_by_key(|env| env.name.to_lowercase());
-        if should_reload("globals") {
+        if should_reload(GLOBALS_ENV_ID) {
             self.global_environment = snapshot.globals;
         }
         self.corrupt_secrets_warning = snapshot.corrupt_secrets_warning;
@@ -82,12 +82,8 @@ impl EnvironmentState {
                 self.corrupt_secrets_warning = Some(warning);
             }
             self.upsert_environment(name, environment);
-        } else if name == "globals" {
-            self.global_environment = EnvironmentFile::default().to_environment(
-                "globals",
-                "Globals",
-                &Default::default(),
-            );
+        } else if name == GLOBALS_ENV_ID {
+            self.global_environment = Environment::globals();
         } else {
             self.environments.retain(|env| env.name != name);
         }
@@ -97,7 +93,7 @@ impl EnvironmentState {
     }
 
     pub(super) fn upsert_environment(&mut self, name: &str, environment: Environment) {
-        if name == "globals" {
+        if name == GLOBALS_ENV_ID {
             self.global_environment = environment;
         } else if let Some(slot) = self.environments.iter_mut().find(|env| env.name == name) {
             *slot = environment;

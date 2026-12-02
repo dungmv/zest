@@ -1,10 +1,11 @@
 use super::*;
+use gpui_kit::AppContext as _;
 use zest_core::models::EnvironmentVariable;
 use zest_core::storage::FsWorkspaceStore;
 
 #[test]
 fn test_effective_environment_override() {
-    let mut global = Environment::new("Globals");
+    let mut global = Environment::globals();
     global.variables.push(EnvironmentVariable {
         key: "HOST".to_string(),
         initial_value: "global.example.com".to_string(),
@@ -79,7 +80,7 @@ fn test_effective_environment_override() {
 /// the hover-tooltip value always equals the value sent on the wire.
 #[test]
 fn test_effective_environment_duplicate_keys_first_wins() {
-    let mut global = Environment::new("Globals");
+    let mut global = Environment::globals();
     global.variables.push(EnvironmentVariable {
         key: "TOKEN".to_string(),
         initial_value: "global-first".to_string(),
@@ -148,48 +149,36 @@ fn test_effective_environment_duplicate_keys_first_wins() {
     let _ = std::fs::remove_dir_all(&temp_dir);
 }
 
-#[test]
-fn test_effective_environment_caching_and_invalidation() {
-    let temp_dir =
-        std::env::temp_dir().join(format!("test_env_cache_{}", uuid::Uuid::new_v4().simple()));
-    let store = Arc::new(FsWorkspaceStore::new(&temp_dir));
-    let _ = store.init_workspace("Test Cache");
+#[gpui_kit::test]
+fn test_effective_environment_caching_and_invalidation(cx: &mut gpui_kit::TestAppContext) {
+    let temp_dir = tempfile::tempdir().unwrap();
+    let store = Arc::new(FsWorkspaceStore::new(temp_dir.path()));
+    store.init_workspace("Test Cache").unwrap();
 
-    let mut env_state = EnvironmentState::new(store.clone(), None);
-    env_state
-        .global_environment
-        .variables
-        .push(EnvironmentVariable {
-            key: "API_URL".to_string(),
-            initial_value: "https://api.dev.com".to_string(),
-            current_value: "".to_string(),
-            secret: false,
-        });
+    let env_state = cx.new(|_| EnvironmentState::new(store, None));
+    env_state.update(cx, |env, cx| {
+        env.add_variable_with_key(GLOBALS_ENV_ID, "API_URL".to_string(), cx);
+    });
 
     // 1. Initial call populates cache
-    let arc1 = env_state.effective_environment();
+    let arc1 = env_state.read_with(cx, |env, _| env.effective_environment());
     assert_eq!(arc1.variables.len(), 1);
     assert_eq!(arc1.variables[0].key, "API_URL");
 
     // 2. Subsequent call returns the exact same Arc (O(1) pointer reuse, no allocation/clone)
-    let arc2 = env_state.effective_environment();
+    let arc2 = env_state.read_with(cx, |env, _| env.effective_environment());
     assert!(
         Arc::ptr_eq(&arc1, &arc2),
         "Subsequent effective_environment calls must reuse the cached Arc"
     );
 
     // 3. Mutating global environment invalidates cache
-    let mut new_global = env_state.global_environment.clone();
-    new_global.variables.push(EnvironmentVariable {
-        key: "API_KEY".to_string(),
-        initial_value: "secret_123".to_string(),
-        current_value: "".to_string(),
-        secret: true,
+    env_state.update(cx, |env, cx| {
+        env.add_variable_with_key(GLOBALS_ENV_ID, "API_KEY".to_string(), cx);
     });
-    env_state.save_global_environment_silently(new_global);
 
     // 4. Next call produces fresh Arc with updated values
-    let arc3 = env_state.effective_environment();
+    let arc3 = env_state.read_with(cx, |env, _| env.effective_environment());
     assert!(
         !Arc::ptr_eq(&arc1, &arc3),
         "Cache must be invalidated after modifying global environment"
@@ -197,13 +186,13 @@ fn test_effective_environment_caching_and_invalidation() {
     assert_eq!(arc3.variables.len(), 2);
 
     // 5. Explicit invalidate_cache works
-    env_state.invalidate_cache();
-    let arc4 = env_state.effective_environment();
+    let arc4 = env_state.read_with(cx, |env, _| {
+        env.invalidate_cache();
+        env.effective_environment()
+    });
     assert!(
         !Arc::ptr_eq(&arc3, &arc4),
         "Explicit invalidate_cache must trigger recomputation"
     );
     assert_eq!(arc4.variables.len(), 2);
-
-    let _ = std::fs::remove_dir_all(&temp_dir);
 }

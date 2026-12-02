@@ -1,5 +1,5 @@
 use super::fs_store::FsWorkspaceStore;
-use crate::models::{HttpMethod, Protocol, RequestItem};
+use crate::models::{HttpMethod, Protocol, RequestItem, GLOBALS_ENV_ID};
 use crate::storage::fingerprints::DiskFingerprints;
 use crate::storage::fs_ops::{
     create_group, create_request, delete_group, delete_request, move_group, move_request,
@@ -410,7 +410,7 @@ impl WorkspaceStore for FsWorkspaceStore {
                 let ext = path.extension().and_then(|s| s.to_str()).unwrap_or("");
                 if ext == "yaml" || ext == "yml" {
                     if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
-                        if stem != "globals" && !stem.starts_with('.') {
+                        if stem != GLOBALS_ENV_ID && !stem.starts_with('.') {
                             list.push(stem.to_string());
                         }
                     }

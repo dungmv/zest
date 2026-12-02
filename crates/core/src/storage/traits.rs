@@ -1,4 +1,4 @@
-use crate::models::{HttpMethod, Protocol, RequestItem};
+use crate::models::{HttpMethod, Protocol, RequestItem, GLOBALS_ENV_ID};
 use crate::storage::fingerprints::DiskFingerprints;
 use crate::storage::models::{
     EnvironmentFile, FolderFile, LocFile, LocalState, RequestFile, WorkspaceMeta, WorkspaceTree,
@@ -71,7 +71,7 @@ pub trait WorkspaceStore: Send + Sync {
             .list_environments()?
             .iter()
             .any(|candidate| candidate == name)
-            && name != "globals"
+            && name != GLOBALS_ENV_ID
         {
             return Ok(None);
         }
@@ -97,19 +97,19 @@ pub trait WorkspaceStore: Send + Sync {
 
     /// Globals & Globals Secrets
     fn load_global_environment(&self) -> Result<EnvironmentFile> {
-        match self.load_environment("globals") {
+        match self.load_environment(GLOBALS_ENV_ID) {
             Ok(env) => Ok(env),
             Err(_) => Ok(EnvironmentFile::default()),
         }
     }
     fn save_global_environment(&self, env: &EnvironmentFile) -> Result<()> {
-        self.save_environment("globals", env)
+        self.save_environment(GLOBALS_ENV_ID, env)
     }
     fn load_global_secrets(&self) -> Result<HashMap<String, String>> {
-        self.load_secrets("globals")
+        self.load_secrets(GLOBALS_ENV_ID)
     }
     fn save_global_secrets(&self, secrets: &HashMap<String, String>) -> Result<()> {
-        self.save_secrets("globals", secrets)
+        self.save_secrets(GLOBALS_ENV_ID, secrets)
     }
 
     /// Response Cache (.loc)

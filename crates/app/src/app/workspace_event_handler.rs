@@ -572,26 +572,13 @@ pub fn handle_environment_event(
             });
         }
         EnvironmentEvent::EnvironmentModified(name) => {
-            let env_opt = this
-                .state
-                .env
-                .read(cx)
-                .environments
-                .iter()
-                .find(|e| &e.name == name || &e.id == name)
-                .cloned();
+            let env_opt = this.state.env.read(cx).environment(name).cloned();
             if let Some(env) = env_opt {
-                let env_name = env.name.clone();
+                let env_name = name.clone();
                 this.state.persistence.update(cx, |per, cx| {
                     per.schedule_save_environment(env_name, env, cx);
                 });
             }
-        }
-        EnvironmentEvent::GlobalsModified => {
-            let env = this.state.env.read(cx).global_environment.clone();
-            this.state.persistence.update(cx, |per, cx| {
-                per.schedule_save_globals(env, cx);
-            });
         }
         EnvironmentEvent::EnvironmentsReloaded => {}
         EnvironmentEvent::RenameRequested { id, name } => {

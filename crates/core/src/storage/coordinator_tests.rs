@@ -261,14 +261,17 @@ fn test_persist_payload_atomic_writes_to_store() {
     assert!(sec_var.secret);
 
     // 3. Globals
-    let mut globals = Environment::new("Globals");
+    let mut globals = Environment::globals();
     globals.variables.push(crate::models::EnvironmentVariable {
         key: "global_host".to_string(),
         initial_value: "example.org".to_string(),
         current_value: "example.org".to_string(),
         secret: false,
     });
-    let globals_payload = PersistPayload::Globals(Box::new(globals));
+    let globals_payload = PersistPayload::Environment {
+        name: globals.storage_name().to_string(),
+        env: Box::new(globals),
+    };
     globals_payload.write_to_store(&store).unwrap();
 
     let loaded_globals = store.load_global_environment().unwrap();

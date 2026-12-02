@@ -1,6 +1,8 @@
 use super::request_types::{Auth, KeyValuePair};
 use serde::{Deserialize, Serialize};
 
+pub const GLOBALS_ENV_ID: &str = "globals";
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Folder {
     pub id: String,
@@ -63,6 +65,22 @@ impl Environment {
             id: uuid::Uuid::new_v4().to_string(),
             name: name.into(),
             variables: Vec::new(),
+        }
+    }
+
+    pub fn globals() -> Self {
+        Self {
+            id: GLOBALS_ENV_ID.to_string(),
+            name: "Globals".to_string(),
+            variables: Vec::new(),
+        }
+    }
+
+    pub fn storage_name(&self) -> &str {
+        if self.id == GLOBALS_ENV_ID {
+            GLOBALS_ENV_ID
+        } else {
+            &self.name
         }
     }
 }
