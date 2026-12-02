@@ -29,7 +29,6 @@ pub struct EnvVarTable {
     search_query: String,
     scroll_handle: ScrollHandle,
     target_variable: Option<String>,
-    in_local_change: bool,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -65,7 +64,6 @@ impl EnvVarTable {
             search_query: String::new(),
             scroll_handle: ScrollHandle::new(),
             target_variable: None,
-            in_local_change: false,
             _subscriptions: Vec::new(),
         };
 
@@ -83,6 +81,7 @@ impl EnvVarTable {
                     } else {
                         this.reconcile_full(window, cx);
                     }
+                    // Apply the requested focus when navigating to a variable.
                     this.focus_target_variable(window, cx);
                     cx.notify();
                 }
@@ -104,20 +103,17 @@ impl EnvVarTable {
                     cx.notify();
                 }
                 EnvironmentEvent::EnvironmentModified(name) => {
-                    if !this.in_local_change
-                        && this
-                            .bound_environment(cx)
-                            .is_some_and(|env| env.name == *name)
+                    if this
+                        .bound_environment(cx)
+                        .is_some_and(|env| env.name == *name)
                     {
                         this.reconcile_structure(window, cx);
-                        this.focus_target_variable(window, cx);
                         cx.notify();
                     }
                 }
                 EnvironmentEvent::GlobalsModified => {
-                    if !this.in_local_change && this.bound_env_id == "globals" {
+                    if this.bound_env_id == "globals" {
                         this.reconcile_structure(window, cx);
-                        this.focus_target_variable(window, cx);
                         cx.notify();
                     }
                 }
@@ -313,12 +309,10 @@ impl EnvVarTable {
                 let nk = k_ent.read(cx).value().to_string();
                 let cid = this.bound_env_id.clone();
                 if let Some(idx) = this.rows.iter().position(|r| r.key_input == k_ent) {
-                    this.in_local_change = true;
                     let env_state = this.env_state.clone();
                     env_state.update(cx, |state, cx| {
                         state.update_variable_key(&cid, idx, nk, cx);
                     });
-                    this.in_local_change = false;
                 }
             }
             if matches!(ev, InputEvent::Change | InputEvent::Blur) && !this.search_query.is_empty()
@@ -333,12 +327,10 @@ impl EnvVarTable {
                 let n_init = init_ent.read(cx).value().to_string();
                 let cid = this.bound_env_id.clone();
                 if let Some(idx) = this.rows.iter().position(|r| r.init_input == init_ent) {
-                    this.in_local_change = true;
                     let env_state = this.env_state.clone();
                     env_state.update(cx, |state, cx| {
                         state.update_variable_initial_value(&cid, idx, n_init, cx);
                     });
-                    this.in_local_change = false;
                 }
             }
         });
@@ -349,12 +341,10 @@ impl EnvVarTable {
                 let n_curr = curr_ent.read(cx).value().to_string();
                 let cid = this.bound_env_id.clone();
                 if let Some(idx) = this.rows.iter().position(|r| r.curr_input == curr_ent) {
-                    this.in_local_change = true;
                     let env_state = this.env_state.clone();
                     env_state.update(cx, |state, cx| {
                         state.update_variable_current_value(&cid, idx, n_curr, cx);
                     });
-                    this.in_local_change = false;
                 }
             }
         });
@@ -374,12 +364,10 @@ impl EnvVarTable {
         };
         self.rows[pos].secret = !self.rows[pos].secret;
         let cid = self.bound_env_id.clone();
-        self.in_local_change = true;
         let env_state = self.env_state.clone();
         env_state.update(cx, |state, cx| {
             state.toggle_variable_secret(&cid, pos, cx);
         });
-        self.in_local_change = false;
         cx.notify();
     }
 
@@ -389,12 +377,10 @@ impl EnvVarTable {
         };
         self.rows.remove(pos);
         let cid = self.bound_env_id.clone();
-        self.in_local_change = true;
         let env_state = self.env_state.clone();
         env_state.update(cx, |state, cx| {
             state.delete_variable(&cid, pos, cx);
         });
-        self.in_local_change = false;
         cx.notify();
     }
 
@@ -525,9 +511,36 @@ mod tests {
             env.add_variable_with_key(&custom_id, "API_TOKEN".to_string(), cx);
         });
         modal_state.update(&mut vcx, |modal, cx| {
-            modal.select_modal_environment(Some(custom_id), cx);
+            modal.open(
+                ModalKind::Environment,
+                Some(ModalPayload::Env {
+                    env_id: Some(custom_id),
+                    target_variable: Some("API_URL".to_string()),
+                }),
+                cx,
+            );
         });
         vcx.run_until_parked();
+
+        let initial = vcx.update(|window, cx| {
+            let rows = &table.read(cx).rows;
+            assert!(rows[0]
+                .curr_input
+                .read(cx)
+                .focus_handle(cx)
+                .is_focused(window));
+            let initial = rows[1].init_input.clone();
+            initial.update(cx, |input, cx| input.focus(window, cx));
+            initial
+        });
+        vcx.simulate_input("a");
+        vcx.simulate_input("b");
+        vcx.update(|window, cx| {
+            assert!(initial.read(cx).focus_handle(cx).is_focused(window));
+            let variables = &table.read(cx).bound_environment(cx).unwrap().variables;
+            assert_eq!(variables[1].initial_value, "ab");
+            assert!(variables[0].current_value.is_empty());
+        });
 
         vcx.update(|window, cx| {
             let search = table.read(cx).search_input().clone();
