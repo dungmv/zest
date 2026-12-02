@@ -430,12 +430,11 @@ impl WorkspaceStore for FsWorkspaceStore {
 
     fn read_environment(&self, name: &str) -> Result<Option<super::EnvironmentRead>> {
         let path = self.environments_dir().join(format!("{name}.yaml"));
-        let raw = match std::fs::read_to_string(&path) {
+        let raw = match self.fingerprints.read_string(&path) {
             Ok(raw) => raw,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(error) => return Err(error.into()),
         };
-        self.writer.record_read(&path, raw.as_bytes());
         let file = serde_yaml::from_str(&raw)?;
         Ok(Some(super::EnvironmentRead::new(
             file,

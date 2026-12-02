@@ -1,7 +1,11 @@
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
+use std::hash::{BuildHasher, RandomState};
+use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
+
+const FILE_LOCK_COUNT: usize = 32;
 
 /// Last known on-disk state of a workspace file as observed or written by the app.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -18,6 +22,8 @@ pub enum Fingerprint {
 #[derive(Debug, Default)]
 pub struct DiskFingerprints {
     map: Mutex<HashMap<String, Fingerprint>>,
+    file_locks: [Mutex<()>; FILE_LOCK_COUNT],
+    file_hasher: RandomState,
 }
 
 impl DiskFingerprints {
@@ -56,11 +62,48 @@ impl DiskFingerprints {
         guard.get(&key).copied()
     }
 
+    fn lock_file(&self, key: &str) -> MutexGuard<'_, ()> {
+        let index = self.file_hasher.hash_one(key) as usize % self.file_locks.len();
+        self.file_locks[index]
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+    }
+
+    pub(super) fn write_content(
+        &self,
+        path: &Path,
+        bytes: &[u8],
+        write: impl FnOnce() -> io::Result<()>,
+    ) -> io::Result<()> {
+        let key = normalize_path_key(path);
+        let fingerprint = Fingerprint::Content(sha256_bytes(bytes));
+        // The watcher must observe the fingerprint and the completed write together.
+        // On Windows a direct write can also expose truncated or partial content.
+        let _file = self.lock_file(&key);
+        self.map
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .insert(key, fingerprint);
+        let result = write();
+        if result.is_err() {
+            self.forget(path);
+        }
+        result
+    }
+
+    pub(super) fn read_string(&self, path: &Path) -> io::Result<String> {
+        let _file = self.lock_file(&normalize_path_key(path));
+        let content = std::fs::read_to_string(path)?;
+        self.record_content(path, content.as_bytes());
+        Ok(content)
+    }
+
     /// Returns `true` when the current on-disk state of `path` matches the last
     /// fingerprint recorded by the app (meaning a watcher notification for
     /// `path` is a self-echo and should be ignored).
     pub fn matches_disk(&self, path: &Path) -> bool {
         let key = normalize_path_key(path);
+        let _file = self.lock_file(&key);
         let recorded = {
             let guard = self.map.lock().unwrap_or_else(|p| p.into_inner());
             guard.get(&key).copied()
@@ -152,6 +195,48 @@ pub fn path_matches(p1: &Path, p2: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    #[test]
+    fn watcher_compares_content_after_overlapping_write_finishes() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("dev.yaml");
+        let fingerprints = DiskFingerprints::new();
+        let previous = b"variables: []\n";
+        let next = b"variables: [{name: host, value: local}]\n";
+        std::fs::write(&path, previous).unwrap();
+        fingerprints.record_content(&path, previous);
+
+        std::thread::scope(|scope| {
+            let (start_check, wait_for_write) = mpsc::channel();
+            let (checking, check_started) = mpsc::channel();
+            let (matched, result) = mpsc::channel();
+            let fingerprints = &fingerprints;
+            let path = &path;
+            let watcher = scope.spawn(move || {
+                wait_for_write.recv().unwrap();
+                checking.send(()).unwrap();
+                matched.send(fingerprints.matches_disk(path)).unwrap();
+            });
+            fingerprints
+                .write_content(path, next, || {
+                    start_check.send(()).unwrap();
+                    check_started.recv().unwrap();
+                    assert_eq!(
+                        result.recv_timeout(Duration::from_millis(50)),
+                        Err(mpsc::RecvTimeoutError::Timeout)
+                    );
+                    std::fs::write(path, next)
+                })
+                .unwrap();
+            watcher.join().unwrap();
+            assert!(result.recv().unwrap());
+        });
+
+        std::fs::write(&path, previous).unwrap();
+        assert!(!fingerprints.matches_disk(&path));
+    }
 
     #[test]
     fn test_content_fingerprint_matches_and_detects_external_change() {

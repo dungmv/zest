@@ -90,13 +90,9 @@ impl AtomicWriter {
         let parent = path.parent().unwrap_or_else(|| Path::new("."));
         std::fs::create_dir_all(parent)?;
 
-        self.fingerprints.record_content(path, content);
-
-        let res = self.write_bytes_inner(parent, path, content);
-        if res.is_err() {
-            self.fingerprints.forget(path);
-        }
-        res
+        self.fingerprints.write_content(path, content, || {
+            self.write_bytes_inner(parent, path, content)
+        })
     }
 
     #[cfg(windows)]
