@@ -105,7 +105,7 @@ fn activate_workspace(
         .git
         .update(cx, |git, cx| git.set_repo_path(path.to_path_buf(), cx));
     this.state.env.update(cx, |env, cx| {
-        *env = crate::state::EnvironmentState::empty(store.clone(), folder_name.to_string());
+        *env = crate::state::EnvironmentState::empty(store.clone());
         cx.emit(EnvironmentEvent::EnvironmentsReloaded);
         cx.notify();
     });
@@ -149,7 +149,6 @@ pub fn handle_collection_event(
             this.state.workspace.update(cx, |ws, cx| {
                 ws.apply_scan_result(workspace_meta.clone(), cookies.clone(), store, cx);
             });
-            let workspace_name = this.state.workspace.read(cx).workspace_name().to_string();
             let col_ent = this.state.collection.clone();
             let env_ent = this.state.env.clone();
             let git_ent = this.state.git.clone();
@@ -158,7 +157,6 @@ pub fn handle_collection_event(
                 per.start_watcher(col_ent, env_ent, git_ent, cx);
             });
             this.state.env.update(cx, |env, cx| {
-                env.workspace_name = workspace_name;
                 env.active_environment_id = local_state.active_environment.clone();
                 env.apply_snapshot(environment.as_ref().clone());
                 cx.emit(EnvironmentEvent::EnvironmentsReloaded);
@@ -187,11 +185,6 @@ pub fn handle_collection_event(
             let name = this.state.workspace.update(cx, |workspace, cx| {
                 workspace.apply_workspace_meta(meta.as_ref().clone(), cx);
                 workspace.workspace_name().to_string()
-            });
-            this.state.env.update(cx, |env, cx| {
-                env.workspace_name = name.clone();
-                env.invalidate_cache();
-                cx.notify();
             });
             this.state.collection.update(cx, |collection, cx| {
                 collection.set_workspace_scope(name, meta.headers.clone(), meta.auth.clone(), cx);

@@ -9,7 +9,7 @@ fn snapshot_surfaces_the_warning_from_the_read_that_backs_up_corrupt_secrets() {
     let secrets = store.secrets_dir().join("local.yaml");
     std::fs::write(&secrets, "invalid: [").unwrap();
 
-    let snapshot = EnvironmentSnapshot::load(&store, "Test");
+    let snapshot = EnvironmentSnapshot::load(&store);
     assert_eq!(snapshot.environments[0].id, "local");
     assert!(snapshot
         .corrupt_secrets_warning

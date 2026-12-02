@@ -305,7 +305,6 @@ mod tests {
         let folders = vec![
             Folder {
                 id: "auth".to_string(),
-                workspace_id: "ws".to_string(),
                 parent_id: None,
                 name: "Auth".to_string(),
                 sort_order: 0,
@@ -314,7 +313,6 @@ mod tests {
             },
             Folder {
                 id: "auth/sub".to_string(),
-                workspace_id: "ws".to_string(),
                 parent_id: Some("auth".to_string()),
                 name: "Sub".to_string(),
                 sort_order: 0,

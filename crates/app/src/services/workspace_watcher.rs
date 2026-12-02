@@ -61,11 +61,7 @@ impl RequestReload {
 }
 
 impl WatchBatch {
-    pub(crate) fn read(
-        events: Vec<FsEvent>,
-        store: &dyn WorkspaceStore,
-        workspace_name: &str,
-    ) -> Self {
+    pub(crate) fn read(events: Vec<FsEvent>, store: &dyn WorkspaceStore) -> Self {
         let mut batch = Self::default();
         let mut workspace_meta_changed = false;
         for event in events {
@@ -112,7 +108,7 @@ impl WatchBatch {
                 .collect();
         }
         if !batch.changed_envs.is_empty() {
-            batch.environment = Some(EnvironmentSnapshot::load(store, workspace_name));
+            batch.environment = Some(EnvironmentSnapshot::load(store));
         }
         batch
     }

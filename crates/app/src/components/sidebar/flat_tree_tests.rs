@@ -5,7 +5,6 @@ use zest_core::models::{Auth, HttpMethod, Protocol};
 fn make_folder(id: &str, parent_id: Option<&str>, name: &str) -> Folder {
     Folder {
         id: id.to_string(),
-        workspace_id: "ws".to_string(),
         parent_id: parent_id.map(ToString::to_string),
         name: name.to_string(),
         sort_order: 0,

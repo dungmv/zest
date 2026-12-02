@@ -17,7 +17,6 @@ fn state_with_tree() -> CollectionState {
     let folders = vec![
         Folder {
             id: "f-users".into(),
-            workspace_id: "ws".into(),
             name: "users".into(),
             parent_id: None,
             sort_order: 0,
@@ -26,7 +25,6 @@ fn state_with_tree() -> CollectionState {
         },
         Folder {
             id: "f-auth".into(),
-            workspace_id: "ws".into(),
             name: "auth".into(),
             parent_id: Some("f-users".into()),
             sort_order: 0,

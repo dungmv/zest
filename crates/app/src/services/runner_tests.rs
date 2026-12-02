@@ -21,7 +21,7 @@ fn cancelled_attempt_cannot_finish_a_retry_or_publish_to_another_request(cx: &mu
         cx.new(|_| WorkspaceState::new_for_path(directory.path().into(), store.clone()));
     let collection =
         cx.new(|_| CollectionState::new_for_path(directory.path().into(), store.clone()));
-    let environment = cx.new(|_| EnvironmentState::new(store.clone(), "Test".into(), None));
+    let environment = cx.new(|_| EnvironmentState::new(store.clone(), None));
     let session = cx.new(|_| RequestSessionState::new());
     let response = cx.new(|_| ResponseState::new());
     let modal = cx.new(|_| ModalState::new());
@@ -108,7 +108,7 @@ fn late_http_result_cannot_mutate_a_different_workspace(cx: &mut TestAppContext)
         cx.new(|_| WorkspaceState::new_for_path(old_dir.path().to_path_buf(), old_store.clone()));
     let collection =
         cx.new(|_| CollectionState::new_for_path(old_dir.path().to_path_buf(), old_store.clone()));
-    let environment = cx.new(|_| EnvironmentState::new(old_store.clone(), "Origin".into(), None));
+    let environment = cx.new(|_| EnvironmentState::new(old_store.clone(), None));
     let response = cx.new(|_| ResponseState::new());
     let session = cx.new(|_| RequestSessionState::new());
     let modal = cx.new(|_| ModalState::new());
@@ -162,7 +162,7 @@ fn late_http_result_cannot_mutate_a_different_workspace(cx: &mut TestAppContext)
             );
         });
         environment.update(cx, |environment, _| {
-            *environment = EnvironmentState::empty(new_store.clone(), "Destination".into());
+            *environment = EnvironmentState::empty(new_store.clone());
         });
         response.update(cx, |response, cx| response.reset_workspace(cx));
     });

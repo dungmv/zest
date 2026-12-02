@@ -95,7 +95,7 @@ fn test_coordinator_interleaved_write_race() {
 fn test_coordinator_failure_retains_dirty_and_retries() {
     let mut coord = PersistenceCoordinator::new();
     let target = PersistTarget::Environment("prod".to_string());
-    let env = Environment::new("ws", "prod");
+    let env = Environment::new("prod");
 
     coord.enqueue(
         target.clone(),
@@ -173,7 +173,7 @@ fn test_coordinator_independent_targets_do_not_interfere() {
     let mut req = RequestItem::new("ws", "Req1", HttpMethod::Get, "http://api.com/1");
     req.id = "req1.yaml".to_string();
 
-    let env = Environment::new("ws", "staging");
+    let env = Environment::new("staging");
 
     coord.enqueue(
         req_target.clone(),
@@ -232,7 +232,7 @@ fn test_persist_payload_atomic_writes_to_store() {
     assert_eq!(loaded_req.headers.len(), 1);
 
     // 2. Environment & Secrets Group
-    let mut env = Environment::new("ws", "dev");
+    let mut env = Environment::new("dev");
     env.variables.push(crate::models::EnvironmentVariable {
         key: "host".to_string(),
         initial_value: "localhost".to_string(),
@@ -261,7 +261,7 @@ fn test_persist_payload_atomic_writes_to_store() {
     assert!(sec_var.secret);
 
     // 3. Globals
-    let mut globals = Environment::new("ws", "Globals");
+    let mut globals = Environment::new("Globals");
     globals.variables.push(crate::models::EnvironmentVariable {
         key: "global_host".to_string(),
         initial_value: "example.org".to_string(),

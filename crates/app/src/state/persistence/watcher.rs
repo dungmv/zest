@@ -77,19 +77,15 @@ impl PersistenceState {
                 }
 
                 let snapshot = this.update(cx, |state, cx| {
-                    let name = targets.environment.read(cx).workspace_name.clone();
-                    (
-                        name,
-                        WatchReadVersion::capture(state, targets.collection.read(cx)),
-                    )
+                    WatchReadVersion::capture(state, targets.collection.read(cx))
                 });
-                let Ok((name, revisions)) = snapshot else {
+                let Ok(revisions) = snapshot else {
                     break;
                 };
                 let read_store = store.clone();
                 let batch = cx
                     .background_executor()
-                    .spawn(async move { WatchBatch::read(events, read_store.as_ref(), &name) })
+                    .spawn(async move { WatchBatch::read(events, read_store.as_ref()) })
                     .await;
                 let applied = this.update(cx, |state, cx| {
                     if Arc::ptr_eq(&store, &state.store) {
@@ -133,8 +129,7 @@ impl PersistenceState {
         git: Entity<GitState>,
         cx: &mut Context<Self>,
     ) {
-        let name = &environment.read(cx).workspace_name;
-        let batch = WatchBatch::read(events, self.store.as_ref(), name);
+        let batch = WatchBatch::read(events, self.store.as_ref());
         let revisions = WatchReadVersion::capture(self, collection.read(cx));
         self.apply_watch_batch(
             batch,

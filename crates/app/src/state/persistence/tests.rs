@@ -17,8 +17,7 @@ pub(super) fn setup_test_workspace(
 #[gpui_kit::test]
 fn environment_rename_preserves_pending_and_concurrent_edits(cx: &mut gpui_kit::TestAppContext) {
     let (dir, store) = setup_test_workspace("EnvironmentRename");
-    let environment =
-        cx.new(|_| EnvironmentState::new(store.clone(), "EnvironmentRename".into(), None));
+    let environment = cx.new(|_| EnvironmentState::new(store.clone(), None));
     let persistence = cx.new(|_| PersistenceState::new(store.clone(), dir.path().to_path_buf()));
     let edit = |value: &str, cx: &mut gpui_kit::TestAppContext| {
         let snapshot = environment.update(cx, |env, _| {
@@ -63,8 +62,7 @@ fn environment_rename_preserves_pending_and_concurrent_edits(cx: &mut gpui_kit::
 #[gpui_kit::test]
 fn environment_delete_waits_for_in_flight_save(cx: &mut gpui_kit::TestAppContext) {
     let (dir, store) = setup_test_workspace("EnvironmentDelete");
-    let environment =
-        cx.new(|_| EnvironmentState::new(store.clone(), "EnvironmentDelete".into(), None));
+    let environment = cx.new(|_| EnvironmentState::new(store.clone(), None));
     let persistence = cx.new(|_| PersistenceState::new(store.clone(), dir.path().to_path_buf()));
     let snapshot = environment.read_with(cx, |env, _| env.active_environment().unwrap().clone());
     let target = PersistTarget::Environment("local".into());
@@ -94,7 +92,7 @@ fn test_environment_mutations_emit_events_and_update_state(cx: &mut gpui_kit::Te
     use std::rc::Rc;
 
     let (_dir, store) = setup_test_workspace("EnvMutations");
-    let env_state = cx.new(|_| EnvironmentState::new(store.clone(), "TestWS".to_string(), None));
+    let env_state = cx.new(|_| EnvironmentState::new(store.clone(), None));
 
     let recorded = Rc::new(RefCell::new(Vec::new()));
     let recorded_cb = recorded.clone();
@@ -169,7 +167,7 @@ fn test_persistence_state_write_behind_flush(cx: &mut gpui_kit::TestAppContext) 
 
     // Schedule saves through persistence state
     per_state.update(cx, |per, cx| {
-        let mut env = Environment::new("ws", "prod");
+        let mut env = Environment::new("prod");
         env.variables.push(zest_core::models::EnvironmentVariable {
             key: "db_pass".to_string(),
             initial_value: "init_pwd".to_string(),
@@ -178,7 +176,7 @@ fn test_persistence_state_write_behind_flush(cx: &mut gpui_kit::TestAppContext) 
         });
         per.schedule_save_environment("prod".to_string(), env, cx);
 
-        let mut globals = Environment::new("ws", "Globals");
+        let mut globals = Environment::new("Globals");
         globals
             .variables
             .push(zest_core::models::EnvironmentVariable {

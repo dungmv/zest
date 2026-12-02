@@ -42,7 +42,7 @@ pub fn merge_env_mutations(
     let mut temp = env
         .as_ref()
         .map(|e| (**e).clone())
-        .unwrap_or_else(|| Environment::new("temp", "Temp"));
+        .unwrap_or_else(|| Environment::new("Temp"));
     for (k, v_opt) in mutations {
         if let Some(val) = v_opt {
             if let Some(v_item) = temp.variables.iter_mut().find(|v| v.key == *k) {

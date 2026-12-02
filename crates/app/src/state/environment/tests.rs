@@ -16,7 +16,7 @@ fn test_reload_environments_sorted_alphabetically() {
     let _ = store.save_environment("Development", &EnvironmentFile::default());
     let _ = store.save_environment("beta", &EnvironmentFile::default());
 
-    let state = EnvironmentState::new(store, "TestWS".to_string(), None);
+    let state = EnvironmentState::new(store, None);
     let names: Vec<&str> = state.environments.iter().map(|e| e.name.as_str()).collect();
     assert_eq!(
         names,
@@ -48,7 +48,7 @@ fn test_apply_disk_changes_preserves_dirty_env_and_globals(cx: &mut TestAppConte
     });
     store.save_environment("staging", &disk_staging).unwrap();
 
-    let env_entity = cx.new(|_| EnvironmentState::new(store.clone(), "TestWS".to_string(), None));
+    let env_entity = cx.new(|_| EnvironmentState::new(store.clone(), None));
 
     // Simulate in-progress user typing in `dev` and `globals`
     env_entity.update(cx, |env, cx| {
@@ -82,7 +82,7 @@ fn test_apply_disk_changes_preserves_dirty_env_and_globals(cx: &mut TestAppConte
             .into_iter()
             .collect();
 
-        let snapshot = EnvironmentSnapshot::load(env.store.as_ref(), &env.workspace_name);
+        let snapshot = EnvironmentSnapshot::load(env.store.as_ref());
         let conflicts = env.apply_disk_changes(snapshot, &changed, &dirty, cx);
         assert_eq!(conflicts, vec!["dev".to_string()]);
 
@@ -116,7 +116,7 @@ fn test_variable_resolution_and_addition(cx: &mut TestAppContext) {
     let store: Arc<dyn WorkspaceStore> = Arc::new(FsWorkspaceStore::new(dir.path()));
     store.init_workspace("TestWS2").unwrap();
 
-    let env_entity = cx.new(|_| EnvironmentState::new(store.clone(), "TestWS2".to_string(), None));
+    let env_entity = cx.new(|_| EnvironmentState::new(store.clone(), None));
 
     let env_id = env_entity.update(cx, |env, cx| {
         env.create_environment(Some("Production".to_string()), cx)
@@ -148,9 +148,9 @@ fn test_flush_environments() {
     let store: Arc<dyn WorkspaceStore> = Arc::new(FsWorkspaceStore::new(&temp_dir));
     let _ = store.init_workspace("Test WS");
 
-    let mut env_state = EnvironmentState::new(store.clone(), "Test WS".to_string(), None);
+    let mut env_state = EnvironmentState::new(store.clone(), None);
 
-    let mut test_env = Environment::new("ws-test", "Staging");
+    let mut test_env = Environment::new("Staging");
     test_env.variables.push(EnvironmentVariable {
         key: "API_URL".to_string(),
         initial_value: "https://staging.api.com".to_string(),

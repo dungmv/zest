@@ -12,7 +12,7 @@ fn make_var(key: &str, initial: &str, current: &str, secret: bool) -> Environmen
 
 #[test]
 fn test_resolve_variable_precedence_and_secret_masking() {
-    let mut globals = Environment::new("ws", "Globals");
+    let mut globals = Environment::new("Globals");
     globals
         .variables
         .push(make_var("host", "global.example.com", "", false));
@@ -20,7 +20,7 @@ fn test_resolve_variable_precedence_and_secret_masking() {
         .variables
         .push(make_var("apiKey", "secret-global", "", true));
 
-    let mut active = Environment::new("ws", "Staging");
+    let mut active = Environment::new("Staging");
     active
         .variables
         .push(make_var("host", "staging.example.com", "", false));
@@ -71,7 +71,7 @@ fn test_resolve_variable_precedence_and_secret_masking() {
 
 #[test]
 fn test_list_candidates_shadowing_and_filtering() {
-    let mut globals = Environment::new("ws", "Globals");
+    let mut globals = Environment::new("Globals");
     globals
         .variables
         .push(make_var("baseUrl", "https://global.test", "", false));
@@ -79,7 +79,7 @@ fn test_list_candidates_shadowing_and_filtering() {
         .variables
         .push(make_var("globalKey", "gk-123", "", true));
 
-    let mut active = Environment::new("ws", "Dev");
+    let mut active = Environment::new("Dev");
     active
         .variables
         .push(make_var("baseUrl", "https://dev.test", "", false));
@@ -155,20 +155,20 @@ fn effective_environment_matches_resolver_precedence() {
         current_value: String::new(),
         secret: false,
     };
-    let mut globals = Environment::new("workspace", "Globals");
+    let mut globals = Environment::new("Globals");
     globals.variables = vec![
         variable("HOST", "global"),
         variable("HOST", "duplicate"),
         variable("PORT", "8080"),
     ];
-    let mut active = Environment::new("workspace", "Active");
+    let mut active = Environment::new("Active");
     active.variables = vec![
         variable("HOST", "active"),
         variable("HOST", "second active"),
         variable("PATH", "/api"),
     ];
 
-    let effective = merge_effective_environment("workspace", Some(&active), &globals);
+    let effective = merge_effective_environment(Some(&active), &globals);
     assert_eq!(
         effective
             .variables

@@ -16,12 +16,12 @@ fn test_workspace_and_folder_scope_hierarchy() {
         token: "ws-token".to_string(),
     };
 
-    let mut folder_users = Folder::new("ws", "Users");
+    let mut folder_users = Folder::new("Users");
     folder_users.id = "users".to_string();
     folder_users.headers = vec![KeyValuePair::new("X-Folder", "users")];
     folder_users.auth = Auth::Inherit;
 
-    let mut folder_admin = Folder::new("ws", "Admin");
+    let mut folder_admin = Folder::new("Admin");
     folder_admin.id = "users/admin".to_string();
     folder_admin.parent_id = Some("users".to_string());
     folder_admin.headers = vec![KeyValuePair::new("X-Admin", "true")];
@@ -113,7 +113,7 @@ fn test_inherited_headers_projection_and_auth_source() {
         token: "ws-token".to_string(),
     };
 
-    let mut folder = Folder::new("ws", "API");
+    let mut folder = Folder::new("API");
     folder.id = "api".to_string();
     folder.headers = vec![KeyValuePair::new("X-Shared", "from-folder")];
     folder.auth = Auth::Inherit;

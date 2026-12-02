@@ -268,11 +268,10 @@ impl EnvironmentFile {
     pub fn to_environment(
         &self,
         id: impl Into<String>,
-        workspace_id: impl Into<String>,
         name: impl Into<String>,
         secrets: &std::collections::HashMap<String, String>,
     ) -> Environment {
-        let mut env = Environment::new(workspace_id, name);
+        let mut env = Environment::new(name);
         env.id = id.into();
         for v in &self.variables {
             let (init_val, cur_val) = if v.secret {

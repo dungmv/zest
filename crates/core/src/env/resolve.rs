@@ -232,11 +232,10 @@ pub fn find_variable_span_at(text: &str, offset: usize) -> Option<VariableSpan> 
 /// Merges the active variables and globals for request execution.
 /// The first occurrence within each scope wins, and active values override globals.
 pub fn merge_effective_environment(
-    workspace_name: &str,
     active: Option<&Environment>,
     globals: &Environment,
 ) -> Environment {
-    let mut effective = Environment::new(workspace_name, "Effective");
+    let mut effective = Environment::new("Effective");
     let mut key_map = HashMap::<&str, usize>::new();
 
     // Duplicate keys resolve first-wins within a layer (matching the

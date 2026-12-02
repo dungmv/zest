@@ -3,9 +3,9 @@ use crate::models::HttpMethod;
 
 #[test]
 fn ancestry_and_repath_keep_request_references_aligned() {
-    let mut parent = Folder::new("workspace", "Old");
+    let mut parent = Folder::new("Old");
     parent.id = "old".into();
-    let mut child = Folder::new("workspace", "Child");
+    let mut child = Folder::new("Child");
     child.id = "old/child".into();
     child.parent_id = Some(parent.id.clone());
     let mut folders = vec![parent, child];

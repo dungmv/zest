@@ -420,11 +420,7 @@ mod tests {
             post_response: None,
         });
         let (_cancel_tx, cancel_rx) = oneshot::channel();
-        let mut rx = engine.execute(
-            req,
-            Some(Arc::new(Environment::new("dev", "Dev"))),
-            cancel_rx,
-        );
+        let mut rx = engine.execute(req, Some(Arc::new(Environment::new("Dev"))), cancel_rx);
 
         let got_started_with_mutation = rt.block_on(async {
             while let Some(event) = rx.recv().await {

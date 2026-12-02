@@ -22,10 +22,7 @@ impl EnvironmentState {
 
     #[cfg(test)]
     pub(super) fn reload_environments(&mut self) {
-        self.apply_snapshot(EnvironmentSnapshot::load(
-            self.store.as_ref(),
-            &self.workspace_name,
-        ));
+        self.apply_snapshot(EnvironmentSnapshot::load(self.store.as_ref()));
     }
 
     /// Reconciles external disk changes reported by the file watcher while
@@ -80,7 +77,7 @@ impl EnvironmentState {
         cx: &mut Context<Self>,
     ) {
         if let Some(read) = read {
-            let environment = read.to_environment(name, &self.workspace_name);
+            let environment = read.to_environment(name);
             if let Some(warning) = read.secrets_warning {
                 self.corrupt_secrets_warning = Some(warning);
             }
@@ -88,7 +85,6 @@ impl EnvironmentState {
         } else if name == "globals" {
             self.global_environment = EnvironmentFile::default().to_environment(
                 "globals",
-                &self.workspace_name,
                 "Globals",
                 &Default::default(),
             );

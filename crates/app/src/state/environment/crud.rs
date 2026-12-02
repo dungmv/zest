@@ -30,15 +30,14 @@ impl EnvironmentState {
         let reserved = name.to_ascii_lowercase();
         self.reserved_names.insert(reserved.clone());
         let store = self.store.clone();
-        let workspace = self.workspace_name.clone();
         cx.spawn(async move |this, cx| {
             let disk = store.clone();
             let target = name.clone();
             let result = cx
                 .background_executor()
-                .spawn(async move {
-                    workspace_io::create_environment(disk.as_ref(), &target, &workspace, copy)
-                })
+                .spawn(
+                    async move { workspace_io::create_environment(disk.as_ref(), &target, copy) },
+                )
                 .await;
             let _ = this.update(cx, |env, cx| {
                 if !Arc::ptr_eq(&store, &env.store) {

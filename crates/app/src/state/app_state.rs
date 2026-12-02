@@ -53,7 +53,7 @@ impl AppState {
         });
 
         let persistence = cx.new(|_| PersistenceState::empty(ws_store.clone(), ws_dir.clone()));
-        let env = cx.new(|_| EnvironmentState::empty(ws_store, ws_name));
+        let env = cx.new(|_| EnvironmentState::empty(ws_store));
 
         let git = cx.new(|_| GitState::new(ws_dir));
         git.update(cx, |g, cx| {

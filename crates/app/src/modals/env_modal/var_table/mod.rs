@@ -433,8 +433,7 @@ mod tests {
         let store: Arc<dyn WorkspaceStore> = Arc::new(FsWorkspaceStore::new(dir.path()));
         store.init_workspace("VarTableWS").unwrap();
 
-        let env_state =
-            cx.new(|_| EnvironmentState::new(store.clone(), "VarTableWS".to_string(), None));
+        let env_state = cx.new(|_| EnvironmentState::new(store.clone(), None));
         let modal_state = cx.new(|_| ModalState::default());
 
         let window = cx.update(|cx| {
@@ -503,7 +502,7 @@ mod tests {
             Some("BASE_URL".to_string())
         );
 
-        let custom = Environment::new("VarTableWS", "Development");
+        let custom = Environment::new("Development");
         let custom_id = custom.id.clone();
         env_state.update(&mut vcx, |env, cx| {
             env.environments.push(custom);

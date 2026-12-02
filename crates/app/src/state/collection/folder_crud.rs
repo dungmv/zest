@@ -31,7 +31,7 @@ impl CollectionState {
     }
 
     fn insert_folder(&mut self, id: String, name: &str, parent: Option<String>) {
-        let mut folder = Folder::new(&self.workspace_scope.name, name);
+        let mut folder = Folder::new(name);
         folder.id = id;
         folder.parent_id = parent;
         self.folders.push(folder);

@@ -17,7 +17,6 @@ use zest_core::storage::WorkspaceStore;
 
 pub struct EnvironmentState {
     pub store: Arc<dyn WorkspaceStore>,
-    pub workspace_name: String,
     pub environments: Vec<Environment>,
     pub global_environment: Environment,
     pub active_environment_id: Option<String>,
@@ -28,23 +27,18 @@ pub struct EnvironmentState {
 
 impl EnvironmentState {
     #[cfg(test)]
-    pub fn new(
-        store: Arc<dyn WorkspaceStore>,
-        workspace_name: String,
-        initial_active_id: Option<String>,
-    ) -> Self {
-        let mut state = Self::empty(store, workspace_name);
+    pub fn new(store: Arc<dyn WorkspaceStore>, initial_active_id: Option<String>) -> Self {
+        let mut state = Self::empty(store);
         state.active_environment_id = initial_active_id;
         state.reload_environments();
         state
     }
 
-    pub(crate) fn empty(store: Arc<dyn WorkspaceStore>, workspace_name: String) -> Self {
+    pub(crate) fn empty(store: Arc<dyn WorkspaceStore>) -> Self {
         Self {
             store,
-            workspace_name: workspace_name.clone(),
             environments: Vec::new(),
-            global_environment: Environment::new(&workspace_name, "Globals"),
+            global_environment: Environment::new("Globals"),
             active_environment_id: None,
             corrupt_secrets_warning: None,
             reserved_names: HashSet::new(),
@@ -105,7 +99,6 @@ impl EnvironmentState {
 
     fn compute_effective_environment(&self) -> Environment {
         zest_core::env::merge_effective_environment(
-            &self.workspace_name,
             self.active_environment(),
             &self.global_environment,
         )

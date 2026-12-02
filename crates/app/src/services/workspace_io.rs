@@ -34,7 +34,7 @@ pub(crate) fn scan_workspace_blocking(
         .map(|meta| meta.name.as_str())
         .filter(|name| !name.trim().is_empty())
         .unwrap_or(&folder_name);
-    let environment = EnvironmentSnapshot::load(store.as_ref(), workspace_name);
+    let environment = EnvironmentSnapshot::load(store.as_ref());
     let tree = scan_collection(store.as_ref(), workspace_name).ok();
     WorkspaceScan {
         workspace_meta,
@@ -119,7 +119,6 @@ pub(crate) fn open_workspace_folder(path: PathBuf) {
 pub(crate) fn create_environment(
     store: &dyn WorkspaceStore,
     name: &str,
-    workspace: &str,
     template: Option<zest_core::models::Environment>,
 ) -> anyhow::Result<zest_core::models::Environment> {
     if store
@@ -129,10 +128,10 @@ pub(crate) fn create_environment(
     {
         anyhow::bail!("Environment already exists");
     }
-    let template = template.unwrap_or_else(|| zest_core::models::Environment::new(workspace, name));
+    let template = template.unwrap_or_else(|| zest_core::models::Environment::new(name));
     let (file, secrets) = zest_core::storage::EnvironmentFile::from_environment(&template);
     store.save_environment_values(name, &file, &secrets)?;
-    Ok(file.to_environment(name, workspace, name, &secrets))
+    Ok(file.to_environment(name, name, &secrets))
 }
 
 #[derive(Default)]

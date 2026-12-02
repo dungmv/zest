@@ -3,7 +3,7 @@ use crate::models::{Environment, EnvironmentVariable};
 
 #[test]
 fn test_environment_file_conversion_and_secrets() {
-    let mut env = Environment::new("ws1", "Development");
+    let mut env = Environment::new("Development");
     env.id = "env-dev".to_string();
     env.variables.push(EnvironmentVariable {
         key: "BASE_URL".to_string(),
@@ -55,7 +55,7 @@ fn test_environment_file_conversion_and_secrets() {
     );
 
     // Converting back from EnvironmentFile + secrets
-    let restored = env_file.to_environment("env-dev", "ws1", "Development", &secrets);
+    let restored = env_file.to_environment("env-dev", "Development", &secrets);
     assert_eq!(restored.variables.len(), 3);
 
     let v0 = &restored.variables[0];

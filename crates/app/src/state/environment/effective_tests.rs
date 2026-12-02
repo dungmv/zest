@@ -4,7 +4,7 @@ use zest_core::storage::FsWorkspaceStore;
 
 #[test]
 fn test_effective_environment_override() {
-    let mut global = Environment::new("default", "Globals");
+    let mut global = Environment::new("Globals");
     global.variables.push(EnvironmentVariable {
         key: "HOST".to_string(),
         initial_value: "global.example.com".to_string(),
@@ -24,7 +24,7 @@ fn test_effective_environment_override() {
         secret: false,
     });
 
-    let mut active = Environment::new("active_env_id", "Production");
+    let mut active = Environment::new("Production");
     active.variables.push(EnvironmentVariable {
         key: "HOST".to_string(),
         initial_value: "prod.example.com".to_string(),
@@ -43,8 +43,7 @@ fn test_effective_environment_override() {
     let store = Arc::new(FsWorkspaceStore::new(&temp_dir));
     let _ = store.init_workspace("Test WS");
 
-    let mut env_state =
-        EnvironmentState::new(store, "Test WS".to_string(), Some(active.id.clone()));
+    let mut env_state = EnvironmentState::new(store, Some(active.id.clone()));
     env_state.environments = vec![active.clone()];
     env_state.global_environment = global;
     env_state.active_environment_id = Some(active.id.clone());
@@ -80,7 +79,7 @@ fn test_effective_environment_override() {
 /// the hover-tooltip value always equals the value sent on the wire.
 #[test]
 fn test_effective_environment_duplicate_keys_first_wins() {
-    let mut global = Environment::new("default", "Globals");
+    let mut global = Environment::new("Globals");
     global.variables.push(EnvironmentVariable {
         key: "TOKEN".to_string(),
         initial_value: "global-first".to_string(),
@@ -94,7 +93,7 @@ fn test_effective_environment_duplicate_keys_first_wins() {
         secret: false,
     });
 
-    let mut active = Environment::new("active_env_id", "prod");
+    let mut active = Environment::new("prod");
     active.variables.push(EnvironmentVariable {
         key: "TOKEN".to_string(),
         initial_value: String::new(),
@@ -120,7 +119,7 @@ fn test_effective_environment_duplicate_keys_first_wins() {
     let _ = store.init_workspace("Dup WS");
 
     let active_id = active.id.clone();
-    let mut env_state = EnvironmentState::new(store, "Dup WS".to_string(), Some(active_id.clone()));
+    let mut env_state = EnvironmentState::new(store, Some(active_id.clone()));
     env_state.environments = vec![active];
     env_state.global_environment = global;
     env_state.active_environment_id = Some(active_id);
@@ -156,7 +155,7 @@ fn test_effective_environment_caching_and_invalidation() {
     let store = Arc::new(FsWorkspaceStore::new(&temp_dir));
     let _ = store.init_workspace("Test Cache");
 
-    let mut env_state = EnvironmentState::new(store.clone(), "Test Cache".to_string(), None);
+    let mut env_state = EnvironmentState::new(store.clone(), None);
     env_state
         .global_environment
         .variables

@@ -36,10 +36,9 @@ impl EnvironmentRead {
         self.file
     }
 
-    pub fn to_environment(&self, name: &str, workspace_name: &str) -> Environment {
+    pub fn to_environment(&self, name: &str) -> Environment {
         let label = if name == "globals" { "Globals" } else { name };
-        self.file
-            .to_environment(name, workspace_name, label, &self.secrets)
+        self.file.to_environment(name, label, &self.secrets)
     }
 }
 
@@ -51,14 +50,14 @@ pub struct EnvironmentSnapshot {
 }
 
 impl EnvironmentSnapshot {
-    pub fn load(store: &dyn WorkspaceStore, workspace_name: &str) -> Self {
+    pub fn load(store: &dyn WorkspaceStore) -> Self {
         let mut corrupt_secrets_warning = None;
         let mut load = |name: &str| {
             let read = store.read_environment(name).ok().flatten()?;
             if let Some(warning) = &read.secrets_warning {
                 corrupt_secrets_warning = Some(warning.clone());
             }
-            Some(read.to_environment(name, workspace_name))
+            Some(read.to_environment(name))
         };
         let mut environments: Vec<_> = store
             .list_environments()
@@ -68,12 +67,7 @@ impl EnvironmentSnapshot {
             .collect();
         environments.sort_by_key(|environment| environment.name.to_lowercase());
         let globals = load("globals").unwrap_or_else(|| {
-            EnvironmentFile::default().to_environment(
-                "globals",
-                workspace_name,
-                "Globals",
-                &HashMap::new(),
-            )
+            EnvironmentFile::default().to_environment("globals", "Globals", &HashMap::new())
         });
         Self {
             environments,

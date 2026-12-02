@@ -4,7 +4,6 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Folder {
     pub id: String,
-    pub workspace_id: String,
     pub name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub parent_id: Option<String>,
@@ -17,10 +16,9 @@ pub struct Folder {
 }
 
 impl Folder {
-    pub fn new(workspace_id: impl Into<String>, name: impl Into<String>) -> Self {
+    pub fn new(name: impl Into<String>) -> Self {
         Self {
             id: uuid::Uuid::new_v4().to_string(),
-            workspace_id: workspace_id.into(),
             name: name.into(),
             parent_id: None,
             sort_order: 0,
@@ -54,17 +52,15 @@ impl EnvironmentVariable {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Environment {
     pub id: String,
-    pub workspace_id: String,
     pub name: String,
     #[serde(default)]
     pub variables: Vec<EnvironmentVariable>,
 }
 
 impl Environment {
-    pub fn new(workspace_id: impl Into<String>, name: impl Into<String>) -> Self {
+    pub fn new(name: impl Into<String>) -> Self {
         Self {
             id: uuid::Uuid::new_v4().to_string(),
-            workspace_id: workspace_id.into(),
             name: name.into(),
             variables: Vec::new(),
         }

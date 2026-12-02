@@ -337,8 +337,7 @@ mod tests {
             std::sync::Arc::new(zest_core::storage::FsWorkspaceStore::new(dir.path()));
         store.init_workspace("DefTestWS").unwrap();
 
-        let env_state =
-            cx.new(|_| EnvironmentState::new(store.clone(), "DefTestWS".to_string(), None));
+        let env_state = cx.new(|_| EnvironmentState::new(store.clone(), None));
         let provider = EnvDefinitionProvider::new(env_state);
 
         let (_view, cx) = cx.add_window_view(CodeEditorState::new);

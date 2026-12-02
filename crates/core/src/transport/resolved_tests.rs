@@ -96,7 +96,7 @@ fn jsonc_request_sends_json_and_preserves_the_source() {
     let mut item = RequestItem::new("ws-1", "JSONC", HttpMethod::Post, "https://example.com");
     let source = "{\n// {{name}}\n\"name\": \"{{name}}\",\n\"id\": {{id}}, /* omitted */\n}";
     item.set_body_json(source.to_owned());
-    let mut env = Environment::new("ws-1", "Test");
+    let mut env = Environment::new("Test");
     env.variables.extend([
         EnvironmentVariable {
             key: "name".into(),

@@ -268,7 +268,7 @@ mod tests {
 
     #[test]
     fn test_interpolation_basic() {
-        let mut env = Environment::new("ws1", "local");
+        let mut env = Environment::new("local");
         env.variables.push(EnvironmentVariable {
             key: "host".to_string(),
             initial_value: "localhost:8000".to_string(),
@@ -292,7 +292,7 @@ mod tests {
 
     #[test]
     fn test_interpolation_unresolved() {
-        let env = Environment::new("ws1", "local");
+        let env = Environment::new("local");
         let res = interpolate("http://{{missing_host}}/api/{{missing_path}}", Some(&env));
         assert_eq!(res.text, "http://{{missing_host}}/api/{{missing_path}}");
         assert_eq!(
@@ -306,7 +306,7 @@ mod tests {
 
     #[test]
     fn test_interpolation_prefers_current_value() {
-        let mut env = Environment::new("ws1", "local");
+        let mut env = Environment::new("local");
         env.variables.push(EnvironmentVariable {
             key: "host".to_string(),
             initial_value: "git.example.com".to_string(),
@@ -325,7 +325,7 @@ mod tests {
     /// displayed value differ from the value actually sent.
     #[test]
     fn test_interpolation_duplicate_keys_first_wins() {
-        let mut env = Environment::new("ws1", "prod");
+        let mut env = Environment::new("prod");
         env.variables.push(EnvironmentVariable {
             key: "admin_token".to_string(),
             initial_value: String::new(),
@@ -356,7 +356,7 @@ mod tests {
 
     #[test]
     fn test_scan_variables() {
-        let mut env = Environment::new("ws1", "local");
+        let mut env = Environment::new("local");
         env.variables.push(EnvironmentVariable {
             key: "port".to_string(),
             initial_value: "8080".to_string(),
@@ -375,7 +375,7 @@ mod tests {
 
     #[test]
     fn test_interpolation_dynamic_fake_vars_and_trim() {
-        let env = Environment::new("ws1", "local");
+        let env = Environment::new("local");
         let raw = "https://api.com/{{ $guid }}/users/{{ $randomInt }}";
         let res = interpolate(raw, Some(&env));
         assert!(!res.text.contains("{{"));
@@ -395,7 +395,7 @@ mod tests {
 
     #[test]
     fn test_interpolator_cow_no_alloc() {
-        let env = Environment::new("ws1", "local");
+        let env = Environment::new("local");
         let interpolator = VariableInterpolator::new(Some(&env));
         let plain = "https://api.example.com/users";
         let res = interpolator.interpolate_cow(plain);

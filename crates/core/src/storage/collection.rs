@@ -47,7 +47,7 @@ impl CollectionSnapshot {
             all_requests: &mut Vec<RequestItem>,
             errors: &mut HashMap<String, String>,
         ) {
-            let mut f = Folder::new(ws_name, &folder_node.file.name);
+            let mut f = Folder::new(&folder_node.file.name);
             f.id = folder_node.rel_path.clone();
             f.parent_id = parent_id;
             f.headers = folder_node.file.headers;

@@ -106,8 +106,7 @@ mod tests {
             std::sync::Arc::new(zest_core::storage::FsWorkspaceStore::new(dir.path()));
         store.init_workspace("TokenClickWS").unwrap();
 
-        let env_state =
-            cx.new(|_| EnvironmentState::new(store.clone(), "TokenClickWS".to_string(), None));
+        let env_state = cx.new(|_| EnvironmentState::new(store.clone(), None));
         let modal_state = cx.new(|_| ModalState::default());
 
         // 1. Dynamic variable ($guid) opens modal without changing target_variable

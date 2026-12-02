@@ -21,8 +21,7 @@ fn external_delete_preserves_pending_edits_and_keep_mine_restores_them(
             )
             .unwrap();
         let collection = cx.new(|_| CollectionState::new_for_path(path.clone(), store.clone()));
-        let environment =
-            cx.new(|_| EnvironmentState::new(store.clone(), "Delete Conflict".into(), None));
+        let environment = cx.new(|_| EnvironmentState::new(store.clone(), None));
         let git = cx.new(|_| GitState::new(path.clone()));
         let persistence = cx.new(|_| PersistenceState::new(store.clone(), path.clone()));
         collection.update(cx, |collection, _| {
@@ -68,7 +67,7 @@ fn workspace_meta_changes_are_emitted_only_when_clean(cx: &mut gpui_kit::TestApp
     let (dir, store) = setup_test_workspace("Original");
     let path = dir.path().to_path_buf();
     let collection = cx.new(|_| CollectionState::new_for_path(path.clone(), store.clone()));
-    let env = cx.new(|_| EnvironmentState::new(store.clone(), "Original".into(), None));
+    let env = cx.new(|_| EnvironmentState::new(store.clone(), None));
     let git = cx.new(|_| GitState::new(path.clone()));
     let persistence = cx.new(|_| PersistenceState::new(store.clone(), path));
     let reloads = Rc::new(RefCell::new(Vec::new()));
@@ -122,8 +121,7 @@ fn test_fs_batch_recreated_request_not_dropped(cx: &mut gpui_kit::TestAppContext
     let (dir, store) = setup_test_workspace("WatcherRecreated");
     let ws_state =
         cx.new(|_| CollectionState::new_for_path(dir.path().to_path_buf(), store.clone()));
-    let env_state =
-        cx.new(|_| EnvironmentState::new(store.clone(), "WatcherRecreated".to_string(), None));
+    let env_state = cx.new(|_| EnvironmentState::new(store.clone(), None));
     let per_state = cx.new(|_| PersistenceState::new(store.clone(), dir.path().to_path_buf()));
 
     // Create a request file on disk and load it into workspace state
@@ -190,8 +188,7 @@ fn test_external_change_reconciles_clean_vs_dirty(cx: &mut gpui_kit::TestAppCont
     let ws_state =
         cx.new(|_| CollectionState::new_for_path(dir.path().to_path_buf(), store.clone()));
     let per_state = cx.new(|_| PersistenceState::new(store.clone(), dir.path().to_path_buf()));
-    let env_state =
-        cx.new(|_| EnvironmentState::new(store.clone(), "test_reconcile".to_string(), None));
+    let env_state = cx.new(|_| EnvironmentState::new(store.clone(), None));
     let git_state = cx.new(|_| GitState::new(dir.path().to_path_buf()));
 
     let req_id = store
@@ -285,8 +282,7 @@ async fn test_watcher_env_conflict_and_tree_changed_preserves_dirty(
     let ws_state =
         cx.new(|_| CollectionState::new_for_path(dir.path().to_path_buf(), store.clone()));
     let per_state = cx.new(|_| PersistenceState::new(store.clone(), dir.path().to_path_buf()));
-    let env_state =
-        cx.new(|_| EnvironmentState::new(store.clone(), "test_env_conflict".to_string(), None));
+    let env_state = cx.new(|_| EnvironmentState::new(store.clone(), None));
     let git_state = cx.new(|_| GitState::new(dir.path().to_path_buf()));
 
     let req_id = store
@@ -469,7 +465,7 @@ fn watcher_applies_import_reconciliation_on_background_tasks(cx: &mut gpui_kit::
     let (dir, store) = setup_test_workspace("Import");
     let collection =
         cx.new(|_| CollectionState::new_for_path(dir.path().to_path_buf(), store.clone()));
-    let env = cx.new(|_| EnvironmentState::new(store.clone(), "Import".into(), None));
+    let env = cx.new(|_| EnvironmentState::new(store.clone(), None));
     let git = cx.new(|_| GitState::new(dir.path().to_path_buf()));
     let persistence = cx.new(|_| PersistenceState::new(store.clone(), dir.path().to_path_buf()));
     persistence.update(cx, |persistence, cx| {

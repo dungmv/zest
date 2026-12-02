@@ -192,7 +192,7 @@ fn test_response_content_changed_emits_only_on_content_or_view_mode(cx: &mut Tes
 #[gpui_kit::test]
 fn test_environment_active_change_emits_event(cx: &mut TestAppContext) {
     let (dir, store, _col_raw) = test_collection("env-ev");
-    let env_state = cx.new(|_| EnvironmentState::new(store, "test-ws".to_string(), None));
+    let env_state = cx.new(|_| EnvironmentState::new(store, None));
     let recorded = Rc::new(RefCell::new(Vec::new()));
     let recorded_cb = recorded.clone();
 
