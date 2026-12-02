@@ -14,7 +14,7 @@ pub use row_dispatch::{
     SidebarEntities, SidebarRenameCtx, SidebarRenderContext, SidebarSelectionCtx,
 };
 
-pub const SIDEBAR_ROW_HEIGHT: f32 = 28.0;
+pub const SIDEBAR_ROW_HEIGHT: f32 = 24.0;
 
 use crate::state::{
     CollectionState, GitState, ModalState, PersistenceState, RequestSessionState, ResponseState,
