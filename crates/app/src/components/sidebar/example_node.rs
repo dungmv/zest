@@ -1,8 +1,8 @@
 use super::request_node::SidebarExampleItem;
-use super::{SidebarRenderContext, SIDEBAR_ROW_HEIGHT};
+use super::SidebarRenderContext;
 use crate::app::actions::DismissModal;
 use crate::components::StatusCodeBadge;
-use crate::theme::theme;
+use crate::theme::{theme, LIST_ROW_HEIGHT};
 use gpui_kit::assets::IconName;
 use gpui_kit::component::menu::ContextMenuExt as _;
 use gpui_kit::component::Sizable as _;
@@ -287,7 +287,7 @@ pub fn render_example_row(
 
     div()
         .w_full()
-        .h(px(SIDEBAR_ROW_HEIGHT))
+        .h(px(LIST_ROW_HEIGHT))
         .pl(px(6.0 + depth as f32 * 14.0))
         .pr(px(8.))
         .py(px(1.))

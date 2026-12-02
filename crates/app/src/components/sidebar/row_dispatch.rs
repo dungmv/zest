@@ -3,12 +3,11 @@ use super::example_node::render_example_row;
 use super::flat_tree::FlatSidebarRow;
 use super::folder_node::render_folder_row;
 use super::request_node::{render_request_inner_pill, render_request_row};
-use super::SIDEBAR_ROW_HEIGHT;
 use crate::state::{
     CollectionState, GitState, ModalState, PersistenceState, RequestSessionState, ResponseState,
     SidebarState,
 };
-use crate::theme::theme;
+use crate::theme::{theme, LIST_ROW_HEIGHT};
 use gpui_kit::assets::IconName;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::Icon;
@@ -70,7 +69,7 @@ pub(super) fn render_flat_sidebar_row(
             div()
                 .id("pinned-folder-row")
                 .w_full()
-                .h(px(SIDEBAR_ROW_HEIGHT))
+                .h(px(LIST_ROW_HEIGHT))
                 .pl(px(6.))
                 .pr(px(6.))
                 .py(px(1.))
@@ -165,7 +164,7 @@ pub(super) fn render_flat_sidebar_row(
             div()
                 .id(format!("pinned-row-{}-{}", target_idx, p_id))
                 .w_full()
-                .h(px(SIDEBAR_ROW_HEIGHT))
+                .h(px(LIST_ROW_HEIGHT))
                 .pl(px(20.))
                 .pr(px(6.))
                 .py(px(1.))
@@ -220,7 +219,7 @@ pub(super) fn render_flat_sidebar_row(
             div()
                 .id("sidebar-root-dropzone")
                 .w_full()
-                .h(px(SIDEBAR_ROW_HEIGHT))
+                .h(px(LIST_ROW_HEIGHT))
                 .px(px(6.))
                 .py(px(1.))
                 .rounded(px(4.))

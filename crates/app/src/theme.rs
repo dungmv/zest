@@ -6,6 +6,9 @@ use gpui_kit::{App, Hsla, Rgba, WindowAppearance};
 use serde::{Deserialize, Serialize};
 use zest_core::models::{HttpMethod, Protocol};
 
+/// Height in pixels for compact, single-line list rows.
+pub(crate) const LIST_ROW_HEIGHT: f32 = 24.0;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum ThemePreference {

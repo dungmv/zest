@@ -1,13 +1,12 @@
+use super::EnvVarTable;
 use crate::state::{EnvironmentState, PersistenceState};
 use crate::theme::theme;
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::input::Input;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::FluentBuilder as _;
-use gpui_kit::{
-    div, px, Div, Entity, InteractiveElement as _, ParentElement, StatefulInteractiveElement as _,
-    Styled,
-};
+use gpui_kit::{div, px, App, Div, Entity, ParentElement, Styled};
 use zest_core::models::Environment;
 
 pub(super) struct DetailHeaderProps {
@@ -17,9 +16,10 @@ pub(super) struct DetailHeaderProps {
     pub is_global_selected: bool,
     pub selected_custom_env: Option<Environment>,
     pub active_conflict: Option<String>,
+    pub var_table: Entity<EnvVarTable>,
 }
 
-pub(super) fn render_detail_header(props: DetailHeaderProps) -> Div {
+pub(super) fn render_detail_header(props: DetailHeaderProps, cx: &App) -> Div {
     let t = theme();
     let ws_clone = props.env_state;
     let per_clone = props.persistence_state;
@@ -27,6 +27,9 @@ pub(super) fn render_detail_header(props: DetailHeaderProps) -> Div {
     let is_global_selected = props.is_global_selected;
     let selected_custom_env = props.selected_custom_env;
     let active_conflict = props.active_conflict;
+    let var_table = props.var_table;
+    let search_input = var_table.read(cx).search_input().clone();
+    let has_environment = is_global_selected || selected_custom_env.is_some();
 
     let conflict_key = if is_global_selected {
         "globals".to_string()
@@ -122,14 +125,18 @@ pub(super) fn render_detail_header(props: DetailHeaderProps) -> Div {
                 .flex()
                 .items_center()
                 .justify_between()
+                .gap(px(12.))
                 .child(
                     div()
+                        .flex_1()
+                        .min_w(px(0.))
                         .flex()
                         .items_center()
                         .gap(px(10.))
                         .when(is_global_selected, |this| {
                             this.child(
                                 div()
+                                    .min_w(px(0.))
                                     .flex()
                                     .flex_col()
                                     .gap(px(1.))
@@ -157,46 +164,48 @@ pub(super) fn render_detail_header(props: DetailHeaderProps) -> Div {
                         .when(!is_global_selected, |this| {
                             if let Some(custom) = &selected_custom_env {
                                 this.child(
-                                    div().flex().items_center().gap(px(8.)).child(
-                                        div()
-                                            .text_sm()
-                                            .font_weight(gpui_kit::FontWeight::BOLD)
-                                            .text_color(t.text_primary)
-                                            .child(custom.name.clone()),
-                                    ),
+                                    div()
+                                        .min_w(px(0.))
+                                        .truncate()
+                                        .text_sm()
+                                        .font_weight(gpui_kit::FontWeight::BOLD)
+                                        .text_color(t.text_primary)
+                                        .child(custom.name.clone()),
                                 )
                             } else {
                                 this.child(div().text_sm().child("Select an environment"))
                             }
                         }),
                 )
-                .child(
-                    div().flex().items_center().gap(px(8.)).child({
-                        let ws_add = ws_clone.clone();
-                        let is_glob = is_global_selected;
-                        let cur_id = selected_id.clone();
-
+                .when(has_environment, |this| {
+                    this.child(
                         div()
-                            .id("btn-detail-add-variable")
-                            .cursor_pointer()
-                            .px(px(10.))
-                            .py(px(4.))
-                            .rounded(px(4.))
-                            .bg(t.primary)
-                            .text_color(t.primary_foreground)
-                            .hover(|s| s.bg(t.primary_hover))
-                            .text_xs()
-                            .font_weight(gpui_kit::FontWeight::MEDIUM)
-                            .on_click(move |_, _, cx| {
-                                ws_add.update(cx, |state, cx| {
-                                    state.add_variable(
-                                        if is_glob { "globals" } else { &cur_id },
-                                        cx,
-                                    );
-                                });
-                            })
-                            .child("+ Add Variable")
-                    }),
-                ),
+                            .flex()
+                            .flex_shrink_0()
+                            .items_center()
+                            .gap(px(8.))
+                            .child(
+                                Input::new(&search_input)
+                                    .id("env-variable-search")
+                                    .w(px(176.))
+                                    .small()
+                                    .focus_bordered(false)
+                                    .cleanable(true)
+                                    .prefix(Icon::new(IconName::Search).size(px(14.))),
+                            )
+                            .child(
+                                Button::new("btn-detail-add-variable")
+                                    .small()
+                                    .icon(IconName::Plus)
+                                    .accessibility_label("Add variable")
+                                    .tooltip("Add variable")
+                                    .on_click(move |_, window, cx| {
+                                        var_table.update(cx, |table, cx| {
+                                            table.add_variable(window, cx);
+                                        });
+                                    }),
+                            ),
+                    )
+                }),
         )
 }

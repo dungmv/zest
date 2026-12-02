@@ -3,10 +3,11 @@ mod rows;
 use crate::state::{EnvironmentEvent, EnvironmentState, ModalEvent, ModalState};
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::{
-    AppContext as _, Context, Entity, IntoElement, Render, ScrollHandle, Subscription, Window,
+    point, px, App, AppContext as _, Context, Entity, Focusable as _, IntoElement, Render,
+    ScrollHandle, Subscription, Window,
 };
 use rows::render_var_table;
-use zest_core::models::EnvironmentVariable;
+use zest_core::models::{Environment, EnvironmentVariable};
 
 struct EnvVarRowInputs {
     key_input: Entity<InputState>,
@@ -24,6 +25,8 @@ pub struct EnvVarTable {
     modal_state: Entity<ModalState>,
     bound_env_id: String,
     rows: Vec<EnvVarRowInputs>,
+    search_input: Entity<InputState>,
+    search_query: String,
     scroll_handle: ScrollHandle,
     target_variable: Option<String>,
     in_local_change: bool,
@@ -43,12 +46,23 @@ impl EnvVarTable {
             .selected_id
             .clone()
             .unwrap_or_else(|| "globals".to_string());
+        let search_input =
+            cx.new(|cx| InputState::new(window, cx).placeholder("Search variables…"));
+        let sub_search = cx.subscribe(&search_input, |this, input, event: &InputEvent, cx| {
+            if matches!(event, InputEvent::Change) {
+                this.search_query = input.read(cx).value().trim().to_lowercase();
+                this.scroll_handle.set_offset(point(px(0.), px(0.)));
+                cx.notify();
+            }
+        });
 
         let mut this = Self {
             env_state: env_state.clone(),
             modal_state: modal_state.clone(),
             bound_env_id: initial_id,
             rows: Vec::new(),
+            search_input,
+            search_query: String::new(),
             scroll_handle: ScrollHandle::new(),
             target_variable: None,
             in_local_change: false,
@@ -62,6 +76,7 @@ impl EnvVarTable {
             window,
             |this, _modal, event: &ModalEvent, window, cx| match event {
                 ModalEvent::EnvModalSelectionChanged => {
+                    this.clear_search(window, cx);
                     let next_id = this.current_selected_env_id(cx);
                     if next_id != this.bound_env_id {
                         this.rebuild_for_env(next_id, window, cx);
@@ -89,7 +104,11 @@ impl EnvVarTable {
                     cx.notify();
                 }
                 EnvironmentEvent::EnvironmentModified(name) => {
-                    if !this.in_local_change && this.bound_env_id == *name {
+                    if !this.in_local_change
+                        && this
+                            .bound_environment(cx)
+                            .is_some_and(|env| env.name == *name)
+                    {
                         this.reconcile_structure(window, cx);
                         this.focus_target_variable(window, cx);
                         cx.notify();
@@ -109,8 +128,43 @@ impl EnvVarTable {
             },
         );
 
-        this._subscriptions = vec![sub_modal, sub_env];
+        this._subscriptions = vec![sub_modal, sub_env, sub_search];
         this
+    }
+
+    pub(super) fn search_input(&self) -> &Entity<InputState> {
+        &self.search_input
+    }
+
+    fn clear_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.search_input.read(cx).value().is_empty() {
+            self.search_input
+                .update(cx, |input, cx| input.set_value("", window, cx));
+            self.search_query.clear();
+            self.scroll_handle.set_offset(point(px(0.), px(0.)));
+            cx.notify();
+        }
+    }
+
+    pub(super) fn add_variable(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.clear_search(window, cx);
+        self.env_state
+            .update(cx, |env, cx| env.add_variable(&self.bound_env_id, cx));
+    }
+
+    fn visible_rows<'a>(
+        &'a self,
+        window: &'a Window,
+        cx: &'a App,
+    ) -> impl Iterator<Item = (usize, &'a EnvVarRowInputs)> + 'a {
+        self.rows.iter().enumerate().filter(move |(_, row)| {
+            if self.search_query.is_empty() {
+                return true;
+            }
+            let key = row.key_input.read(cx);
+            key.focus_handle(cx).is_focused(window)
+                || key.value().to_lowercase().contains(&self.search_query)
+        })
     }
 
     fn focus_target_variable(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -121,14 +175,14 @@ impl EnvVarTable {
             return;
         };
 
-        if let Some(idx) = self
-            .rows
-            .iter()
-            .position(|r| r.key_input.read(cx).value().as_ref() == var_name)
-        {
-            self.scroll_handle.scroll_to_item(idx);
-            let row = &self.rows[idx];
-            row.curr_input.update(cx, |inp, cx| {
+        let target_row = self
+            .visible_rows(window, cx)
+            .enumerate()
+            .find(|(_, (_, row))| row.key_input.read(cx).value().as_ref() == var_name)
+            .map(|(visible_idx, (_, row))| (visible_idx, row.curr_input.clone()));
+        if let Some((visible_idx, input)) = target_row {
+            self.scroll_handle.scroll_to_item(visible_idx);
+            input.update(cx, |inp, cx| {
                 inp.select_all(window, cx);
                 inp.focus(window, cx);
             });
@@ -145,18 +199,21 @@ impl EnvVarTable {
     }
 
     fn target_variables(&self, cx: &Context<Self>) -> Vec<EnvironmentVariable> {
-        let env_read = self.env_state.read(cx);
         if self.bound_env_id == "globals" {
-            env_read.global_environment.variables.clone()
-        } else if let Some(custom) = env_read
+            self.env_state.read(cx).global_environment.variables.clone()
+        } else {
+            self.bound_environment(cx)
+                .map(|env| env.variables.clone())
+                .unwrap_or_default()
+        }
+    }
+
+    fn bound_environment<'a>(&self, cx: &'a App) -> Option<&'a Environment> {
+        self.env_state
+            .read(cx)
             .environments
             .iter()
             .find(|e| e.id == self.bound_env_id || e.name == self.bound_env_id)
-        {
-            custom.variables.clone()
-        } else {
-            Vec::new()
-        }
     }
 
     fn rebuild_for_env(&mut self, next_id: String, window: &mut Window, cx: &mut Context<Self>) {
@@ -264,6 +321,10 @@ impl EnvVarTable {
                     this.in_local_change = false;
                 }
             }
+            if matches!(ev, InputEvent::Change | InputEvent::Blur) && !this.search_query.is_empty()
+            {
+                cx.notify();
+            }
         });
 
         let init_ent = init_in.clone();
@@ -356,8 +417,8 @@ impl EnvVarTable {
 }
 
 impl Render for EnvVarTable {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        render_var_table(self, cx)
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        render_var_table(self, window, cx)
     }
 }
 
@@ -455,5 +516,58 @@ mod tests {
             table.read_with(&vcx, |t, _| t.target_variable()),
             Some("BASE_URL".to_string())
         );
+
+        let custom = Environment::new("VarTableWS", "Development");
+        let custom_id = custom.id.clone();
+        env_state.update(&mut vcx, |env, cx| {
+            env.environments.push(custom);
+            env.add_variable_with_key(&custom_id, "API_URL".to_string(), cx);
+            env.add_variable_with_key(&custom_id, "API_TOKEN".to_string(), cx);
+        });
+        modal_state.update(&mut vcx, |modal, cx| {
+            modal.select_modal_environment(Some(custom_id), cx);
+        });
+        vcx.run_until_parked();
+
+        vcx.update(|window, cx| {
+            let search = table.read(cx).search_input().clone();
+            search.update(cx, |input, cx| input.replace_all("  token ", window, cx));
+        });
+        vcx.run_until_parked();
+        vcx.update(|window, cx| {
+            let current = {
+                let mut visible_rows = table.read(cx).visible_rows(window, cx);
+                let (index, row) = visible_rows.next().unwrap();
+                assert_eq!(index, 1);
+                assert!(visible_rows.next().is_none());
+                row.curr_input.clone()
+            };
+            current.update(cx, |input, cx| input.replace_all("updated", window, cx));
+        });
+        vcx.run_until_parked();
+        vcx.update(|window, cx| {
+            let env = table.read(cx).bound_environment(cx).unwrap();
+            assert!(env.variables[0].current_value.is_empty());
+            assert_eq!(env.variables[1].current_value, "updated");
+
+            let (_, row) = table.read(cx).visible_rows(window, cx).next().unwrap();
+            let visible_key = row.key_input.clone();
+            table.update(cx, |table, cx| table.delete_row_by_key(&visible_key, cx));
+        });
+        vcx.run_until_parked();
+        vcx.update(|window, cx| {
+            assert!(table.read(cx).visible_rows(window, cx).next().is_none());
+            let variables = &table.read(cx).bound_environment(cx).unwrap().variables;
+            assert_eq!(variables.len(), 1);
+            assert_eq!(variables[0].key, "API_URL");
+
+            table.update(cx, |table, cx| table.add_variable(window, cx));
+        });
+        vcx.run_until_parked();
+        vcx.update(|window, cx| {
+            let table = table.read(cx);
+            assert!(table.search_input().read(cx).value().is_empty());
+            assert_eq!(table.visible_rows(window, cx).count(), 2);
+        });
     }
 }

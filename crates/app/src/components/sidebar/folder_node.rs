@@ -1,13 +1,13 @@
 use super::drag_drop::{DragFolderItem, DragMultiItem, DragRequestItem};
 use super::git_status::SidebarGitStatus;
 use super::item_actions::delete_multi_selected_items;
-use super::{SidebarRenderContext, SIDEBAR_ROW_HEIGHT};
+use super::SidebarRenderContext;
 use crate::app::actions::DismissModal;
 use crate::state::{
     CollectionState, ModalKind, ModalPayload, ModalState, RequestSessionState, SidebarState,
     WorkspaceSettingTarget,
 };
-use crate::theme::theme;
+use crate::theme::{theme, LIST_ROW_HEIGHT};
 use gpui_kit::assets::IconName;
 use gpui_kit::component::menu::{ContextMenuExt as _, PopupMenu, PopupMenuItem};
 use gpui_kit::component::{Icon, Sizable as _};
@@ -201,7 +201,7 @@ pub fn render_folder_row(
 
     div()
         .w_full()
-        .h(px(SIDEBAR_ROW_HEIGHT))
+        .h(px(LIST_ROW_HEIGHT))
         .pl(px(6.0 + depth as f32 * 14.0))
         .pr(px(6.))
         .py(px(1.))

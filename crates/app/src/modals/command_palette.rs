@@ -1,6 +1,6 @@
 use crate::components::status_badge::MethodBadge;
 use crate::state::{CollectionState, ModalKind, ModalState, RequestSessionState, SidebarState};
-use crate::theme::theme;
+use crate::theme::{theme, LIST_ROW_HEIGHT};
 use gpui_kit::assets::IconName;
 use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::scroll::ScrollableElement as _;
@@ -340,7 +340,7 @@ impl RenderOnce for CommandPalette {
 
                                         div()
                                             .id(format!("cmd-req-{}", req_id))
-                                            .h(px(24.))
+                                            .h(px(LIST_ROW_HEIGHT))
                                             .flex_shrink_0()
                                             .px(px(8.))
                                             .rounded(px(4.))

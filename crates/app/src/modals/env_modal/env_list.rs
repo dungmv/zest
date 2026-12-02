@@ -1,6 +1,6 @@
 use crate::app::actions::DismissModal;
 use crate::state::{EnvironmentState, ModalState, SidebarState};
-use crate::theme::theme;
+use crate::theme::{theme, LIST_ROW_HEIGHT};
 use gpui_kit::assets::IconName;
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::menu::{ContextMenuExt as _, PopupMenuItem};
@@ -49,8 +49,8 @@ pub(super) fn render_env_list_sidebar(props: EnvListProps) -> Div {
         .child(
             div()
                 .px(px(8.))
-                .pt(px(8.))
-                .pb(px(4.))
+                .pt(px(4.))
+                .pb(px(1.))
                 .flex()
                 .flex_col()
                 .child({
@@ -59,8 +59,8 @@ pub(super) fn render_env_list_sidebar(props: EnvListProps) -> Div {
                     let count = global_var_count;
                     div()
                         .id("env-item-globals")
+                        .h(px(LIST_ROW_HEIGHT))
                         .px(px(8.))
-                        .py(px(6.))
                         .rounded(px(5.))
                         .cursor_pointer()
                         .bg(if is_sel {
@@ -117,7 +117,7 @@ pub(super) fn render_env_list_sidebar(props: EnvListProps) -> Div {
         .child(
             div()
                 .px(px(14.))
-                .pt(px(10.))
+                .pt(px(3.))
                 .pb(px(4.))
                 .flex()
                 .items_center()
@@ -154,7 +154,7 @@ pub(super) fn render_env_list_sidebar(props: EnvListProps) -> Div {
                 .overflow_y_scrollbar()
                 .flex()
                 .flex_col()
-                .gap(px(2.))
+                .gap(px(1.))
                 .when(envs.is_empty(), |this| {
                     this.child(
                         div()
@@ -182,8 +182,9 @@ pub(super) fn render_env_list_sidebar(props: EnvListProps) -> Div {
 
                     div()
                         .id(SharedString::from(format!("env-sidebar-item-{}", env.id)))
+                        .h(px(LIST_ROW_HEIGHT))
+                        .flex_shrink_0()
                         .px(px(8.))
-                        .py(px(6.))
                         .rounded(px(5.))
                         .cursor_pointer()
                         .bg(if is_sel {

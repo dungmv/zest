@@ -7,7 +7,7 @@ use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, px, Context, InteractiveElement as _, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement as _, Styled,
+    StatefulInteractiveElement as _, Styled, Window,
 };
 
 /// Render body of [`EnvVarTable`]: table header, scrollable row list, and
@@ -16,11 +16,13 @@ use gpui_kit::{
 /// element tree.
 pub(super) fn render_var_table(
     table: &EnvVarTable,
+    window: &Window,
     cx: &mut Context<EnvVarTable>,
 ) -> impl IntoElement {
     let t = theme();
     let selected_id = table.bound_env_id.clone();
-    let is_empty = table.rows.is_empty();
+    let mut rows = table.visible_rows(window, cx).peekable();
+    let is_empty = rows.peek().is_none();
     let table_entity = cx.entity();
 
     div()
@@ -70,16 +72,14 @@ pub(super) fn render_var_table(
                             .gap(px(8.))
                             .text_xs()
                             .text_color(t.text_muted)
-                            .child("No variables yet.")
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .text_color(t.accent_text)
-                                    .child("Click '+ Add Variable' above to add a new variable."),
-                            ),
+                            .child(if table.search_query.is_empty() {
+                                "No variables yet."
+                            } else {
+                                "No matching variables."
+                            }),
                     )
                 })
-                .children(table.rows.iter().enumerate().map(|(idx, row)| {
+                .children(rows.map(|(idx, row)| {
                     let row_id = format!("{}-row-{}", selected_id, idx);
                     let k_input = row.key_input.clone();
                     let init_input = row.init_input.clone();

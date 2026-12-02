@@ -99,14 +99,18 @@ impl RenderOnce for EnvironmentModal {
                             .bg(t.bg_panel)
                             .flex()
                             .flex_col()
-                            .child(render_detail_header(DetailHeaderProps {
-                                env_state: self.env_state,
-                                persistence_state: self.persistence_state,
-                                selected_id,
-                                is_global_selected,
-                                selected_custom_env,
-                                active_conflict,
-                            }))
+                            .child(render_detail_header(
+                                DetailHeaderProps {
+                                    env_state: self.env_state,
+                                    persistence_state: self.persistence_state,
+                                    selected_id,
+                                    is_global_selected,
+                                    selected_custom_env,
+                                    active_conflict,
+                                    var_table: self.var_table.clone(),
+                                },
+                                cx,
+                            ))
                             .child(self.var_table),
                     ),
             )

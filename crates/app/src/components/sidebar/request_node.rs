@@ -1,14 +1,14 @@
 use super::drag_drop::{DragFolderItem, DragMultiItem, DragRequestItem};
 use super::git_status::SidebarGitStatus;
 use super::item_actions::{delete_multi_selected_items, delete_request_item};
-use super::{SidebarRenderContext, SIDEBAR_ROW_HEIGHT};
+use super::SidebarRenderContext;
 use crate::app::actions::DismissModal;
 use crate::components::{MethodBadge, ProtocolBadge, StatusCodeBadge};
 use crate::services::GitService;
 use crate::state::{
     CollectionState, GitState, PersistenceState, RequestSessionState, SidebarState,
 };
-use crate::theme::theme;
+use crate::theme::{theme, LIST_ROW_HEIGHT};
 use gpui_kit::assets::IconName;
 use gpui_kit::component::menu::{ContextMenuExt as _, PopupMenu, PopupMenuItem};
 use gpui_kit::component::{Icon, Sizable as _};
@@ -565,7 +565,7 @@ pub fn render_request_row(
     let pill = render_request_inner_pill(req, examples_expanded, req_git_status, "req-item", ctx);
     div()
         .w_full()
-        .h(px(SIDEBAR_ROW_HEIGHT))
+        .h(px(LIST_ROW_HEIGHT))
         .pl(px(6.0 + depth as f32 * 14.0))
         .pr(px(6.))
         .py(px(1.))

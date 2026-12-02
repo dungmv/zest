@@ -6,7 +6,7 @@ use super::diff_view::{render_diff_content, render_diff_view_toggle};
 use crate::modals::{DialogHeader, DialogTitle, Modal};
 use crate::services::GitService;
 use crate::state::{CollectionState, GitState, UnifiedChangeItem};
-use crate::theme::theme;
+use crate::theme::{theme, LIST_ROW_HEIGHT};
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{Input, InputState};
@@ -133,7 +133,7 @@ impl GitCommitModal {
         #[cfg(all(test, debug_assertions))]
         let row = row.debug_selector(|| format!("git-change-row-{}", item.path));
 
-        row.h(px(26.))
+        row.h(px(LIST_ROW_HEIGHT))
             .px(px(6.))
             .rounded(px(4.))
             .flex()
