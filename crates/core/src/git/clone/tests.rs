@@ -41,9 +41,14 @@ fn clone_local(
 }
 
 #[test]
-fn accepts_https_and_ssh_clone_urls_without_secrets() {
+fn accepts_http_https_and_ssh_clone_urls() {
     for source in [
+        "http://git.example.test/workspace",
+        "http://git.example.test:8080/team/workspace.git",
+        "http://user:token@git.example.test:8080/team/workspace.git",
         "https://git.example.test/team/workspace.git",
+        "https://token@git.example.test/team/workspace.git",
+        "https://user:glpat-example.01.token@git.example.test/team/workspace.git",
         "ssh://git@git.example.test:2222/team/workspace.git",
         "git@git.example.test:team/workspace.git",
         "git@git.example.test:/srv/workspace.git",
@@ -53,14 +58,15 @@ fn accepts_https_and_ssh_clone_urls_without_secrets() {
         assert!(validate_source(source).is_ok(), "{source}");
     }
     for source in [
-        "https://token@git.example.test/team/workspace.git",
+        "http://@git.example.test/team/workspace.git",
+        "http://git.example.test",
+        "https://@git.example.test/team/workspace.git",
         "https://git.example.test/team/workspace.git?token=secret",
         "ssh://git:password@git.example.test/team/workspace.git",
         "git:password@host:team/workspace.git",
         "https:///git.example.test/team/workspace.git",
         "https://git.example.test",
         "file:///tmp/workspace",
-        "http://git.example.test/workspace",
         "ext::some-command",
         "-oProxyCommand=helper:workspace",
     ] {
@@ -76,6 +82,7 @@ fn derives_repository_folder_from_supported_url_forms() {
         "git@example.test:apidocs.git",
         "git@[::1]:apidocs.git",
         "ssh://git@example.test:2222/team/apidocs.git/",
+        "http://example.test:8080/team/apidocs.git",
         "https://example.test/team/apidocs",
         "https://example.test/team/apidocs.git",
         "https://example.test/team/apidocs/.git/",

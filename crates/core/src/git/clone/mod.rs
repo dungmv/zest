@@ -50,7 +50,7 @@ impl CloneCancellation {
 
 #[derive(Debug, Error)]
 pub enum CloneWorkspaceError {
-    #[error("Enter an HTTPS or SSH Git clone URL without embedded credentials.")]
+    #[error("Enter a valid HTTP, HTTPS, or SSH Git clone URL.")]
     InvalidUrl,
     #[error("Choose an existing parent folder using an absolute path.")]
     InvalidDestination,
@@ -89,7 +89,7 @@ pub fn clone_workspace(
     let source = source.trim();
     validate_source(source)?;
     let destination = clone_destination(source, parent_folder)?;
-    clone_from_source(source, &destination, cancel, "https:ssh")
+    clone_from_source(source, &destination, cancel, "http:https:ssh")
 }
 
 fn clone_from_source(

@@ -60,8 +60,10 @@ pub(super) fn validate_source(source: &str) -> Result<(), CloneWorkspaceError> {
     }
     if let Some((scheme, remainder)) = source.split_once("://") {
         let authority = remainder.split('/').next().unwrap_or_default();
-        let valid_authority = match scheme {
-            "https" => !authority.contains('@'),
+        let valid_authority = match scheme.to_ascii_lowercase().as_str() {
+            "http" | "https" => authority.rsplit_once('@').is_none_or(|(userinfo, host)| {
+                !userinfo.is_empty() && !host.is_empty() && !host.starts_with('-')
+            }),
             "ssh" => authority.rsplit_once('@').is_none_or(|(user, _)| {
                 !user.is_empty()
                     && user
