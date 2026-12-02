@@ -117,7 +117,7 @@ pub(super) fn render_detail_header(props: DetailHeaderProps, cx: &App) -> Div {
         })
         .child(
             div()
-                .h(px(54.))
+                .h(px(40.))
                 .px(px(16.))
                 .border_b_1()
                 .border_color(t.border)
@@ -132,33 +132,17 @@ pub(super) fn render_detail_header(props: DetailHeaderProps, cx: &App) -> Div {
                         .min_w(px(0.))
                         .flex()
                         .items_center()
-                        .gap(px(10.))
                         .when(is_global_selected, |this| {
                             this.child(
                                 div()
-                                    .min_w(px(0.))
                                     .flex()
-                                    .flex_col()
-                                    .gap(px(1.))
-                                    .child(
-                                        div()
-                                            .text_sm()
-                                            .font_weight(gpui_kit::FontWeight::BOLD)
-                                            .text_color(t.text_primary)
-                                            .child(
-                                                div()
-                                                    .flex()
-                                                    .items_center()
-                                                    .gap(px(4.))
-                                                    .child(Icon::new(IconName::Globe).size(px(14.)))
-                                                    .child("Global Variables"),
-                                            ),
-                                    )
-                                    .child(
-                                        div().text_xs().text_color(t.text_muted).child(
-                                            "Shared across all requests. Active environment overrides matching keys.",
-                                        ),
-                                    ),
+                                    .items_center()
+                                    .gap(px(4.))
+                                    .text_sm()
+                                    .font_weight(gpui_kit::FontWeight::BOLD)
+                                    .text_color(t.text_primary)
+                                    .child(Icon::new(IconName::Globe).size(px(14.)))
+                                    .child("Global Variables"),
                             )
                         })
                         .when(!is_global_selected, |this| {
