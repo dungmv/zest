@@ -105,9 +105,7 @@ pub(super) fn render_var_table(
                         .gap(px(8.))
                         .rounded(px(4.))
                         .hover(|s| s.bg(t.bg_hover))
-                        .when(is_target, |s| {
-                            s.bg(t.bg_hover).border_1().border_color(t.primary)
-                        })
+                        .when(is_target, |s| s.bg(t.bg_hover))
                         // Key Input
                         .child(
                             div()
