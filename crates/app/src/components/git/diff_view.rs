@@ -83,14 +83,19 @@ pub fn render_diff_content(
                                             .text_color(t.text_secondary),
                                     )
                                     .child(file),
-                                SideBySideRow::Diff { left, right } => {
+                                SideBySideRow::Diff {
+                                    left,
+                                    right,
+                                    has_next_change_in_block,
+                                } => {
                                     div()
                                         .w_full()
                                         .flex()
-                                        .border_b_1()
-                                        .border_color(gpui_kit::Hsla {
-                                            a: 0.25,
-                                            ..t.border
+                                        .when(!has_next_change_in_block, |row| {
+                                            row.border_b_1().border_color(gpui_kit::Hsla {
+                                                a: 0.25,
+                                                ..t.border
+                                            })
                                         })
                                         // Left column (Old)
                                         .child({

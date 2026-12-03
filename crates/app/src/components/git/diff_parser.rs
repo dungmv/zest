@@ -24,6 +24,7 @@ pub enum SideBySideRow {
     Diff {
         left: Option<DiffSideLine>,
         right: Option<DiffSideLine>,
+        has_next_change_in_block: bool,
     },
 }
 
@@ -115,7 +116,11 @@ pub fn parse_side_by_side_diff(diff: &str) -> Vec<SideBySideRow> {
                 None
             };
 
-            rows.push(SideBySideRow::Diff { left, right });
+            rows.push(SideBySideRow::Diff {
+                left,
+                right,
+                has_next_change_in_block: i + 1 < max_len,
+            });
         }
         deleted.clear();
         added.clear();
@@ -218,6 +223,7 @@ pub fn parse_side_by_side_diff(diff: &str) -> Vec<SideBySideRow> {
                     content: content.to_string(),
                     kind: DiffLineKind::Normal,
                 }),
+                has_next_change_in_block: false,
             });
         }
     }

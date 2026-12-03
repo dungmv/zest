@@ -21,9 +21,9 @@ pub struct SidebarRenaming {
 
 impl SidebarState {
     /// Creates the shared inline-rename input: prefilled, fully selected, focused,
-    /// and committed on Enter/Blur through `on_commit`. Cancelling always goes
-    /// through [`Self::cancel_any_renaming`], which drops the subscription together
-    /// with the input so a cancelled rename never commits.
+    /// and committed on Enter/Blur through `on_commit` when the name changes.
+    /// [`Self::cancel_any_renaming`] drops the subscription together with the
+    /// input so a cancelled rename never commits.
     fn spawn_renaming<T: 'static>(
         &mut self,
         id: T,
@@ -34,7 +34,7 @@ impl SidebarState {
     ) -> RenamingState<T> {
         let input = cx.new(|cx| {
             let mut s = InputState::new(window, cx);
-            s.set_value(initial_value, window, cx);
+            s.set_value(initial_value.as_str(), window, cx);
             s.select_all(window, cx);
             s.focus(window, cx);
             s
@@ -48,7 +48,7 @@ impl SidebarState {
                     let value = input.read(cx).value().to_string();
                     this.cancel_any_renaming(cx);
                     let trimmed = value.trim();
-                    if !trimmed.is_empty() {
+                    if !trimmed.is_empty() && trimmed != initial_value.trim() {
                         on_commit(trimmed, cx);
                     }
                 }
@@ -122,11 +122,9 @@ impl SidebarState {
             (req_id, example_name.clone()),
             example_name,
             move |name, cx| {
-                if name != old_ex_name {
-                    ws.update(cx, |ws, cx| {
-                        ws.rename_example(&r_id, &old_ex_name, name, cx)
-                    });
-                }
+                ws.update(cx, |ws, cx| {
+                    ws.rename_example(&r_id, &old_ex_name, name, cx)
+                });
             },
             window,
             cx,

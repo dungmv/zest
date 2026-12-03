@@ -100,7 +100,10 @@ mod tests {
 
     impl Render for RowHost {
         fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl gpui_kit::IntoElement {
-            let input = self.0.read(cx).rename_folder_input();
+            let sidebar = self.0.read(cx);
+            let input = sidebar
+                .rename_folder_input()
+                .or_else(|| sidebar.rename_input());
             div().w(px(180.)).child(
                 row_frame("test-folder-row", 1, 6., true, input.is_some())
                     .debug_selector(|| "sidebar-row-frame".into())
@@ -174,5 +177,47 @@ mod tests {
         cx.update(|_, cx| assert!(sidebar.read(cx).rename_folder_input().is_none()));
         assert_eq!(cx.debug_bounds("inline-rename-label"), Some(label));
         assert_eq!(cx.debug_bounds("sidebar-row-icon"), Some(icon));
+    }
+
+    #[gpui_kit::test]
+    fn unchanged_request_rename_closes_on_blur_without_modifying_the_request(
+        cx: &mut TestAppContext,
+    ) {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().to_path_buf();
+        let store = Arc::new(FsWorkspaceStore::new(&path));
+        let mut state = CollectionState::new_for_path(path, store);
+        let request = state.create_request_internal(None, zest_core::models::Protocol::Http);
+        let disk_revision = state.disk_revision();
+        let collection = cx.new(|_| state);
+        let sidebar = cx.new(|_| SidebarState::new());
+        cx.update(gpui_kit::component::init);
+        let (_, cx) = cx.add_window_view(|_, cx| {
+            cx.observe(&sidebar, |_: &mut RowHost, _, cx| cx.notify())
+                .detach();
+            RowHost(sidebar.clone())
+        });
+
+        cx.update(|window, _| window.activate_window());
+        cx.run_until_parked();
+        cx.update(|window, cx| {
+            sidebar.update(cx, |state, cx| {
+                state.start_renaming_request(
+                    request.id.clone(),
+                    request.name.clone(),
+                    collection.clone(),
+                    window,
+                    cx,
+                );
+            });
+        });
+        cx.run_until_parked();
+        cx.update(|window, cx| window.blur(cx));
+        cx.run_until_parked();
+
+        cx.update(|_, cx| {
+            assert!(sidebar.read(cx).rename_input().is_none());
+            assert_eq!(collection.read(cx).disk_revision(), disk_revision);
+        });
     }
 }

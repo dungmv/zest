@@ -16,7 +16,7 @@ index 0000000..c221a93
 
     // Should NOT have new file mode as code row
     for r in &rows {
-        if let SideBySideRow::Diff { left, right } = r {
+        if let SideBySideRow::Diff { left, right, .. } = r {
             if let Some(l) = left {
                 assert!(!l.content.contains("new file mode"));
                 assert!(!l.content.contains("@@"));
@@ -33,6 +33,7 @@ index 0000000..c221a93
     if let SideBySideRow::Diff {
         left: None,
         right: Some(r),
+        ..
     } = &rows[0]
     {
         assert_eq!(r.content, "name: New Request");
@@ -60,6 +61,7 @@ index 1111111..2222222 100644
     if let SideBySideRow::Diff {
         left: Some(l),
         right: Some(r),
+        ..
     } = &rows[0]
     {
         assert_eq!(l.content, "normal line");
@@ -68,6 +70,39 @@ index 1111111..2222222 100644
     } else {
         panic!("Expected normal diff row at index 0");
     }
+}
+
+#[test]
+fn test_split_diff_marks_changes_within_each_block() {
+    let raw_diff = "diff --git a/file.txt b/file.txt
+@@ -1,2 +1,3 @@
+-old first
++new first
++new second
+ context
+@@ -10,1 +11,2 @@
+-old third
++new third
++new fourth
+@@ -20,1 +22,0 @@
+-old last";
+
+    let rows = parse_side_by_side_diff(raw_diff);
+    let has_next_change_in_block: Vec<_> = rows
+        .iter()
+        .filter_map(|row| match row {
+            SideBySideRow::Diff {
+                has_next_change_in_block,
+                ..
+            } => Some(*has_next_change_in_block),
+            SideBySideRow::FileHeader(_) => None,
+        })
+        .collect();
+
+    assert_eq!(
+        has_next_change_in_block,
+        [true, false, false, true, false, false]
+    );
 }
 
 #[test]
