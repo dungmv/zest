@@ -7,6 +7,7 @@ pub mod git_status;
 pub mod item_actions;
 pub mod request_node;
 pub mod row_dispatch;
+mod row_layout;
 
 pub use flat_tree::*;
 pub use footer::*;

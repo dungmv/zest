@@ -20,10 +20,6 @@ pub struct SidebarRenaming {
 }
 
 impl SidebarState {
-    pub fn cancel_renaming(&mut self, cx: &mut Context<Self>) {
-        self.cancel_renaming_request(cx);
-    }
-
     /// Creates the shared inline-rename input: prefilled, fully selected, focused,
     /// and committed on Enter/Blur through `on_commit`. Cancelling always goes
     /// through [`Self::cancel_any_renaming`], which drops the subscription together
@@ -194,26 +190,8 @@ impl SidebarState {
         self.renaming.example.as_ref().map(|r| &r.input)
     }
 
-    pub fn cancel_renaming_request(&mut self, cx: &mut Context<Self>) {
-        if self.renaming.request.take().is_some() {
-            cx.notify();
-        }
-    }
-
-    pub fn cancel_renaming_folder(&mut self, cx: &mut Context<Self>) {
-        if self.renaming.folder.take().is_some() {
-            cx.notify();
-        }
-    }
-
     pub fn cancel_renaming_environment(&mut self, cx: &mut Context<Self>) {
         if self.renaming.env.take().is_some() {
-            cx.notify();
-        }
-    }
-
-    pub fn cancel_renaming_example(&mut self, cx: &mut Context<Self>) {
-        if self.renaming.example.take().is_some() {
             cx.notify();
         }
     }

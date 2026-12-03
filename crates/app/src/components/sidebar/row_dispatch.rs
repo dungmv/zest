@@ -159,7 +159,8 @@ pub(super) fn render_flat_sidebar_row(
             };
             let ws_p_drop = ctx.entities.ws.clone();
             let target_idx = *pin_index;
-            let pill = render_request_inner_pill(req, None, *git_status, "pin-req-item", ctx);
+            let pill =
+                render_request_inner_pill(req, None, *git_status, "pin-req-item", false, ctx);
 
             div()
                 .id(format!("pinned-row-{}-{}", target_idx, p_id))

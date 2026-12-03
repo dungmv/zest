@@ -1,16 +1,16 @@
 use super::drag_drop::{DragFolderItem, DragMultiItem, DragRequestItem};
 use super::git_status::SidebarGitStatus;
 use super::item_actions::delete_multi_selected_items;
+use super::row_layout::{row_frame, row_name};
 use super::SidebarRenderContext;
-use crate::app::actions::DismissModal;
 use crate::state::{
     CollectionState, ModalKind, ModalPayload, ModalState, RequestSessionState, SidebarState,
     WorkspaceSettingTarget,
 };
-use crate::theme::{theme, LIST_ROW_HEIGHT};
+use crate::theme::theme;
 use gpui_kit::assets::IconName;
 use gpui_kit::component::menu::{ContextMenuExt as _, PopupMenu, PopupMenuItem};
-use gpui_kit::component::{Icon, Sizable as _};
+use gpui_kit::component::Icon;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, px, AnyElement, App, AppContext as _, Entity, Hsla, InteractiveElement as _, IntoElement,
@@ -67,7 +67,7 @@ pub fn render_folder_row(
         .px(px(6.))
         .rounded(px(4.))
         .border_1()
-        .border_color(if is_folder_selected {
+        .border_color(if is_folder_selected && !is_renaming_folder {
             t.border
         } else {
             t.transparent
@@ -191,7 +191,6 @@ pub fn render_folder_row(
             }
         })
         .child(render_folder_label(
-            folder_id,
             &f_name_str,
             is_expanded,
             is_renaming_folder,
@@ -199,14 +198,7 @@ pub fn render_folder_row(
             ctx,
         ));
 
-    div()
-        .w_full()
-        .h(px(LIST_ROW_HEIGHT))
-        .pl(px(6.0 + depth as f32 * 14.0))
-        .pr(px(6.))
-        .py(px(1.))
-        .flex()
-        .items_center()
+    row_frame(depth, 6., is_renaming_folder)
         .child(header)
         .into_any_element()
 }
@@ -354,7 +346,6 @@ fn build_folder_context_menu(
 }
 
 fn render_folder_label(
-    folder_id: &str,
     folder_name: &str,
     is_expanded: bool,
     is_renaming_folder: bool,
@@ -395,49 +386,10 @@ fn render_folder_label(
             .size(px(14.))
             .text_color(t.icon_muted),
         )
-        .child(
-            if let (true, Some(inp)) = (is_renaming_folder, ctx.renaming.folder_input) {
-                let sb_esc = ctx.entities.sidebar.clone();
-                div()
-                    .flex_1()
-                    .min_w(px(0.))
-                    .h(px(22.))
-                    .px(px(4.))
-                    .rounded(px(4.))
-                    .bg(t.bg_input)
-                    .border_1()
-                    .border_color(t.border_focus)
-                    .flex()
-                    .items_center()
-                    .on_mouse_down(MouseButton::Left, |_, _, cx| {
-                        cx.stop_propagation();
-                    })
-                    .on_action(move |_: &DismissModal, _, cx| {
-                        sb_esc.update(cx, |state, cx| {
-                            state.cancel_renaming_folder(cx);
-                        });
-                    })
-                    .child(
-                        gpui_kit::component::input::Input::new(inp)
-                            .id(format!("rename-folder-field-{}", folder_id))
-                            .appearance(false)
-                            .bordered(false)
-                            .focus_bordered(false)
-                            .cleanable(false)
-                            .xsmall()
-                            .font_family(".SystemMonoFont")
-                            .font_weight(gpui_kit::FontWeight::NORMAL),
-                    )
-                    .into_any_element()
-            } else {
-                div()
-                    .text_xs()
-                    .font_family(".SystemMonoFont")
-                    .font_weight(gpui_kit::FontWeight::NORMAL)
-                    .text_color(folder_name_color)
-                    .truncate()
-                    .child(folder_name.to_string())
-                    .into_any_element()
-            },
-        )
+        .child(row_name(
+            folder_name.to_string(),
+            folder_name_color,
+            ctx.renaming.folder_input.filter(|_| is_renaming_folder),
+            ctx.entities.sidebar,
+        ))
 }

@@ -1,14 +1,13 @@
 use super::request_node::SidebarExampleItem;
+use super::row_layout::{row_frame, row_name};
 use super::SidebarRenderContext;
-use crate::app::actions::DismissModal;
 use crate::components::StatusCodeBadge;
-use crate::theme::{theme, LIST_ROW_HEIGHT};
+use crate::theme::theme;
 use gpui_kit::assets::IconName;
 use gpui_kit::component::menu::ContextMenuExt as _;
-use gpui_kit::component::Sizable as _;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, AnyElement, InteractiveElement as _, IntoElement, MouseButton, ParentElement,
+    div, px, AnyElement, InteractiveElement as _, IntoElement, ParentElement,
     StatefulInteractiveElement as _, Styled,
 };
 
@@ -42,7 +41,7 @@ pub fn render_example_row(
         .px(px(6.))
         .rounded(px(5.))
         .border_1()
-        .border_color(if is_this_ex_active {
+        .border_color(if is_this_ex_active && !is_renaming_this_ex {
             t.border
         } else {
             t.transparent
@@ -220,62 +219,16 @@ pub fn render_example_row(
                 )
             }
         })
-        .child(
-            div()
-                .flex_1()
-                .min_w(px(0.))
-                .flex()
-                .items_center()
-                .gap(px(6.))
-                .overflow_hidden()
-                .child(
-                    if let (true, Some(inp)) = (is_renaming_this_ex, ctx.renaming.example_input) {
-                        let sb_esc = ctx.entities.sidebar.clone();
-                        div()
-                            .flex_1()
-                            .min_w(px(0.))
-                            .h(px(22.))
-                            .px(px(4.))
-                            .rounded(px(4.))
-                            .bg(t.bg_input)
-                            .border_1()
-                            .border_color(t.border_focus)
-                            .flex()
-                            .items_center()
-                            .on_mouse_down(MouseButton::Left, |_, _, cx| {
-                                cx.stop_propagation();
-                            })
-                            .on_action(move |_: &DismissModal, _, cx| {
-                                sb_esc.update(cx, |state, cx| {
-                                    state.cancel_renaming_example(cx);
-                                });
-                            })
-                            .child(
-                                gpui_kit::component::input::Input::new(inp)
-                                    .id(format!("rename-ex-input-{}-{}", parent_id, idx))
-                                    .appearance(false)
-                                    .bordered(false)
-                                    .focus_bordered(false)
-                                    .cleanable(false)
-                                    .xsmall()
-                                    .font_family(".SystemMonoFont"),
-                            )
-                            .into_any_element()
-                    } else {
-                        div()
-                            .text_xs()
-                            .font_family(".SystemMonoFont")
-                            .text_color(if is_this_ex_active {
-                                t.text_primary
-                            } else {
-                                t.text_secondary
-                            })
-                            .truncate()
-                            .child(ex.name.clone())
-                            .into_any_element()
-                    },
-                ),
-        )
+        .child(row_name(
+            ex.name.clone(),
+            if is_this_ex_active {
+                t.text_primary
+            } else {
+                t.text_secondary
+            },
+            ctx.renaming.example_input.filter(|_| is_renaming_this_ex),
+            ctx.entities.sidebar,
+        ))
         .child(
             div()
                 .flex_shrink_0()
@@ -285,14 +238,7 @@ pub fn render_example_row(
                 .child(StatusCodeBadge::new(ex.status)),
         );
 
-    div()
-        .w_full()
-        .h(px(LIST_ROW_HEIGHT))
-        .pl(px(6.0 + depth as f32 * 14.0))
-        .pr(px(8.))
-        .py(px(1.))
-        .flex()
-        .items_center()
+    row_frame(depth, 8., is_renaming_this_ex)
         .child(inner)
         .into_any_element()
 }

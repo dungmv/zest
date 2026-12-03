@@ -1,17 +1,17 @@
 use super::drag_drop::{DragFolderItem, DragMultiItem, DragRequestItem};
 use super::git_status::SidebarGitStatus;
 use super::item_actions::{delete_multi_selected_items, delete_request_item};
+use super::row_layout::{row_frame, row_name};
 use super::SidebarRenderContext;
-use crate::app::actions::DismissModal;
 use crate::components::{MethodBadge, ProtocolBadge, StatusCodeBadge};
 use crate::services::GitService;
 use crate::state::{
     CollectionState, GitState, PersistenceState, RequestSessionState, SidebarState,
 };
-use crate::theme::{theme, LIST_ROW_HEIGHT};
+use crate::theme::theme;
 use gpui_kit::assets::IconName;
 use gpui_kit::component::menu::{ContextMenuExt as _, PopupMenu, PopupMenuItem};
-use gpui_kit::component::{Icon, Sizable as _};
+use gpui_kit::component::Icon;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, px, AnyElement, App, AppContext as _, Entity, Hsla, InteractiveElement as _, IntoElement,
@@ -43,6 +43,7 @@ pub fn render_request_inner_pill(
     examples_expanded: Option<bool>,
     req_git_status: SidebarGitStatus,
     id_prefix: &str,
+    is_renaming: bool,
     ctx: &SidebarRenderContext,
 ) -> AnyElement {
     let t = theme();
@@ -54,7 +55,6 @@ pub fn render_request_inner_pill(
             && ctx.selection.selected_folders.is_empty()
             && is_req_active
             && !is_viewing_example);
-    let is_renaming = ctx.renaming.req_id == Some(req.id.as_str()) && id_prefix == "req-item";
 
     let r_id_click = req.id.clone();
     let r_id_right = req.id.clone();
@@ -100,7 +100,11 @@ pub fn render_request_inner_pill(
         .px(px(6.))
         .rounded(px(6.))
         .border_1()
-        .border_color(if is_selected { t.border } else { t.transparent })
+        .border_color(if is_selected && !is_renaming {
+            t.border
+        } else {
+            t.transparent
+        })
         .bg(if is_selected {
             t.bg_selected
         } else if is_viewing_example {
@@ -507,51 +511,12 @@ fn render_request_label(
         } else {
             ProtocolBadge::new(req.protocol).into_any_element()
         })
-        .child(
-            if let (true, Some(inp)) = (is_renaming, ctx.renaming.req_input) {
-                let sb_esc = ctx.entities.sidebar.clone();
-                div()
-                    .flex_1()
-                    .min_w(px(0.))
-                    .h(px(22.))
-                    .px(px(4.))
-                    .rounded(px(4.))
-                    .bg(t.bg_input)
-                    .border_1()
-                    .border_color(t.border_focus)
-                    .flex()
-                    .items_center()
-                    .on_mouse_down(MouseButton::Left, |_, _, cx| {
-                        cx.stop_propagation();
-                    })
-                    .on_action(move |_: &DismissModal, _, cx| {
-                        sb_esc.update(cx, |state, cx| {
-                            state.cancel_renaming(cx);
-                        });
-                    })
-                    .child(
-                        gpui_kit::component::input::Input::new(inp)
-                            .id(format!("rename-input-field-{}", req.id))
-                            .appearance(false)
-                            .bordered(false)
-                            .focus_bordered(false)
-                            .cleanable(false)
-                            .xsmall()
-                            .font_family(".SystemMonoFont")
-                            .font_weight(gpui_kit::FontWeight::NORMAL),
-                    )
-                    .into_any_element()
-            } else {
-                div()
-                    .text_xs()
-                    .font_family(".SystemMonoFont")
-                    .font_weight(gpui_kit::FontWeight::NORMAL)
-                    .text_color(req_name_color)
-                    .truncate()
-                    .child(req.display_name.clone())
-                    .into_any_element()
-            },
-        )
+        .child(row_name(
+            req.display_name.clone(),
+            req_name_color,
+            ctx.renaming.req_input.filter(|_| is_renaming),
+            ctx.entities.sidebar,
+        ))
 }
 
 pub fn render_request_row(
@@ -562,15 +527,16 @@ pub fn render_request_row(
     ctx: &SidebarRenderContext,
 ) -> AnyElement {
     let examples_expanded = (!req.examples.is_empty()).then_some(is_expanded);
-    let pill = render_request_inner_pill(req, examples_expanded, req_git_status, "req-item", ctx);
-    div()
-        .w_full()
-        .h(px(LIST_ROW_HEIGHT))
-        .pl(px(6.0 + depth as f32 * 14.0))
-        .pr(px(6.))
-        .py(px(1.))
-        .flex()
-        .items_center()
+    let is_renaming = ctx.renaming.req_id == Some(req.id.as_str());
+    let pill = render_request_inner_pill(
+        req,
+        examples_expanded,
+        req_git_status,
+        "req-item",
+        is_renaming,
+        ctx,
+    );
+    row_frame(depth, 6., is_renaming)
         .child(pill)
         .into_any_element()
 }
