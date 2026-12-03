@@ -1,10 +1,22 @@
 use crate::components::common::inline_rename::{inline_rename_name, inline_rename_row};
 use crate::state::SidebarState;
 use gpui_kit::component::input::InputState;
-use gpui_kit::{Div, Entity, FontWeight, Hsla, SharedString, Styled};
+use gpui_kit::{Div, ElementId, Entity, FontWeight, Hsla, SharedString, Stateful, Styled};
 
-pub(super) fn row_frame(depth: usize, right_inset: f32, is_renaming: bool) -> Div {
-    inline_rename_row(6. + depth as f32 * 14., right_inset, is_renaming)
+pub(super) fn row_frame(
+    id: impl Into<ElementId>,
+    depth: usize,
+    right_inset: f32,
+    is_selected: bool,
+    is_renaming: bool,
+) -> Stateful<Div> {
+    inline_rename_row(
+        id,
+        6. + depth as f32 * 14.,
+        right_inset,
+        is_selected,
+        is_renaming,
+    )
 }
 
 pub(super) fn row_name(
@@ -33,13 +45,64 @@ mod tests {
 
     const NAME: &str = "Customer API with a name that exceeds the sidebar width";
 
+    struct HoverHost;
+
+    impl Render for HoverHost {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl gpui_kit::IntoElement {
+            div().pt(px(8.)).child(
+                gpui_kit::uniform_list("request-list", 3, |range, _, _| {
+                    range
+                        .map(|index| {
+                            row_frame(("hover-row", index), 1, 6., index == 2, false)
+                                .debug_selector(|| format!("hover-row-{index}"))
+                        })
+                        .collect()
+                })
+                .w(px(180.))
+                .h(px(100.)),
+            )
+        }
+    }
+
+    #[gpui_kit::test]
+    fn hover_background_follows_the_pointer_between_virtualized_rows(cx: &mut TestAppContext) {
+        let (_, cx) = cx.add_window_view(|_, _| HoverHost);
+        cx.run_until_parked();
+
+        let first = cx.debug_bounds("hover-row-0").unwrap();
+        let second = cx.debug_bounds("hover-row-1").unwrap();
+        let selected = cx.debug_bounds("hover-row-2").unwrap();
+        let t = theme();
+
+        for row in [first, second] {
+            cx.simulate_mouse_move(
+                gpui_kit::point(row.left() + px(2.), row.center().y),
+                None,
+                gpui_kit::Modifiers::none(),
+            );
+            cx.update(|window, _| {
+                let quads = window.painted_quads();
+                let scale = window.scale_factor();
+                let hover_bounds: Vec<_> = quads
+                    .iter()
+                    .filter(|quad| quad.background == t.bg_hover.into())
+                    .map(|quad| quad.bounds)
+                    .collect();
+                assert_eq!(hover_bounds, [row.scale(scale)]);
+                assert!(quads.iter().any(|quad| {
+                    quad.background == t.bg_selected.into() && quad.bounds == selected.scale(scale)
+                }));
+            });
+        }
+    }
+
     struct RowHost(Entity<SidebarState>);
 
     impl Render for RowHost {
         fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl gpui_kit::IntoElement {
             let input = self.0.read(cx).rename_folder_input();
             div().w(px(180.)).child(
-                row_frame(1, 6., input.is_some())
+                row_frame("test-folder-row", 1, 6., true, input.is_some())
                     .debug_selector(|| "sidebar-row-frame".into())
                     .child(
                         div()

@@ -3,20 +3,31 @@ use crate::state::SidebarState;
 use crate::theme::{theme, LIST_ROW_HEIGHT};
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::Sizable as _;
+use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, rems, Div, Entity, Hsla, InteractiveElement as _, MouseButton, ParentElement,
-    SharedString, Styled,
+    div, px, rems, Div, ElementId, Entity, Hsla, InteractiveElement as _, MouseButton,
+    ParentElement, SharedString, Stateful, Styled,
 };
 
-pub(crate) fn inline_rename_row(left_inset: f32, right_inset: f32, is_renaming: bool) -> Div {
+pub(crate) fn inline_rename_row(
+    id: impl Into<ElementId>,
+    left_inset: f32,
+    right_inset: f32,
+    is_selected: bool,
+    is_renaming: bool,
+) -> Stateful<Div> {
     let t = theme();
+    // GPUI uses the element ID to track hover changes between frames.
     div()
+        .id(id)
         .w_full()
         .h(px(LIST_ROW_HEIGHT))
-        // Reserve the border in both modes so changing its color cannot move the row contents.
+        // Keep the border width fixed across row states so contents do not shift.
         .border_1()
         .border_color(if is_renaming {
             t.border_focus
+        } else if is_selected {
+            t.border
         } else {
             t.transparent
         })
@@ -24,6 +35,10 @@ pub(crate) fn inline_rename_row(left_inset: f32, right_inset: f32, is_renaming: 
         .pr(px(right_inset - 1.))
         .flex()
         .items_center()
+        .when(is_selected || is_renaming, |row| row.bg(t.bg_selected))
+        .when(!is_selected && !is_renaming, |row| {
+            row.hover(|style| style.bg(t.bg_hover))
+        })
 }
 
 pub(crate) fn inline_rename_name(

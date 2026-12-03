@@ -2,7 +2,8 @@ use super::drag_drop::{DragFolderItem, DragMultiItem, DragPinnedItem, DragReques
 use super::example_node::render_example_row;
 use super::flat_tree::FlatSidebarRow;
 use super::folder_node::render_folder_row;
-use super::request_node::{render_request_inner_pill, render_request_row};
+use super::request_node::{render_request_inner_pill, render_request_row, request_row_frame};
+use super::row_layout::row_frame;
 use crate::state::{
     CollectionState, GitState, ModalState, PersistenceState, RequestSessionState, ResponseState,
     SidebarState,
@@ -66,15 +67,7 @@ pub(super) fn render_flat_sidebar_row(
             let ws_drop = ctx.entities.ws.clone();
             let sb_drop = ctx.entities.sidebar.clone();
 
-            div()
-                .id("pinned-folder-row")
-                .w_full()
-                .h(px(LIST_ROW_HEIGHT))
-                .pl(px(6.))
-                .pr(px(6.))
-                .py(px(1.))
-                .flex()
-                .items_center()
+            row_frame("pinned-folder-row", 0, 6., false, false)
                 .child(
                     div()
                         .id("pinned-folder-header")
@@ -87,7 +80,6 @@ pub(super) fn render_flat_sidebar_row(
                         .text_color(t.text_secondary)
                         .text_xs()
                         .cursor_pointer()
-                        .hover(|s| s.bg(t.bg_hover))
                         .on_click(move |_, _, cx| {
                             sb_toggle.update(cx, |state, cx| {
                                 state.toggle_pinned_expansion(cx);
@@ -159,35 +151,37 @@ pub(super) fn render_flat_sidebar_row(
             };
             let ws_p_drop = ctx.entities.ws.clone();
             let target_idx = *pin_index;
-            let pill =
+            let (pill, is_selected) =
                 render_request_inner_pill(req, None, *git_status, "pin-req-item", false, ctx);
 
-            div()
-                .id(format!("pinned-row-{}-{}", target_idx, p_id))
-                .w_full()
-                .h(px(LIST_ROW_HEIGHT))
-                .pl(px(20.))
-                .pr(px(6.))
-                .py(px(1.))
-                .flex()
-                .items_center()
-                .on_drag(drag_pin, |item, _, _, cx| cx.new(|_| item.clone()))
-                .drag_over::<DragPinnedItem>(|style, _, _, _| {
-                    let t = theme();
-                    style
-                        .bg(t.bg_hover)
-                        .border_t_2()
-                        .border_color(t.border_focus)
-                })
-                .on_drop(move |drag: &DragPinnedItem, _, cx| {
-                    let from_idx = drag.index;
-                    let to_idx = target_idx;
-                    ws_p_drop.update(cx, |state, cx| {
-                        state.reorder_pins(from_idx, to_idx, cx);
-                    });
-                })
-                .child(pill)
-                .into_any_element()
+            request_row_frame(
+                format!("pinned-row-{p_id}"),
+                &p_id,
+                1,
+                is_selected,
+                false,
+                ctx,
+            )
+            .on_drag(drag_pin, |item, _, _, cx| cx.new(|_| item.clone()))
+            .drag_over::<DragPinnedItem>(|style, _, _, _| {
+                let t = theme();
+                style
+                    .bg(t.bg_hover)
+                    .border_t_2()
+                    .border_b_0()
+                    .border_l_0()
+                    .border_r_0()
+                    .border_color(t.border_focus)
+            })
+            .on_drop(move |drag: &DragPinnedItem, _, cx| {
+                let from_idx = drag.index;
+                let to_idx = target_idx;
+                ws_p_drop.update(cx, |state, cx| {
+                    state.reorder_pins(from_idx, to_idx, cx);
+                });
+            })
+            .child(pill)
+            .into_any_element()
         }
 
         FlatSidebarRow::Folder {

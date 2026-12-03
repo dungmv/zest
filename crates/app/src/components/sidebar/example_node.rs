@@ -5,7 +5,6 @@ use crate::components::StatusCodeBadge;
 use crate::theme::theme;
 use gpui_kit::assets::IconName;
 use gpui_kit::component::menu::ContextMenuExt as _;
-use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, px, AnyElement, InteractiveElement as _, IntoElement, ParentElement,
     StatefulInteractiveElement as _, Styled,
@@ -41,17 +40,7 @@ pub fn render_example_row(
         .px(px(6.))
         .rounded(px(5.))
         .border_1()
-        .border_color(if is_this_ex_active && !is_renaming_this_ex {
-            t.border
-        } else {
-            t.transparent
-        })
-        .bg(if is_this_ex_active {
-            t.bg_selected
-        } else {
-            t.transparent
-        })
-        .when(!is_this_ex_active, |row| row.hover(|s| s.bg(t.bg_hover)))
+        .border_color(t.transparent)
         .cursor_pointer()
         .flex()
         .items_center()
@@ -238,7 +227,13 @@ pub fn render_example_row(
                 .child(StatusCodeBadge::new(ex.status)),
         );
 
-    row_frame(depth, 8., is_renaming_this_ex)
-        .child(inner)
-        .into_any_element()
+    row_frame(
+        format!("sidebar-example-row-{parent_id}-{idx}"),
+        depth,
+        8.,
+        is_this_ex_active,
+        is_renaming_this_ex,
+    )
+    .child(inner)
+    .into_any_element()
 }

@@ -75,6 +75,13 @@ fn environment_rename_keeps_the_row_aligned_and_discards_cancelled_edits(cx: &mu
     });
     cx.run_until_parked();
 
+    let sidebar_bounds = cx.debug_bounds("environment-sidebar").unwrap();
+    let globals = cx.debug_bounds("environment-globals-row").unwrap();
+    let custom = cx.debug_bounds("environment-custom-row").unwrap();
+    for row in [globals, custom] {
+        assert_eq!(row.left(), sidebar_bounds.left());
+        assert_eq!(row.right(), sidebar_bounds.right() - px(1.));
+    }
     let label = cx.debug_bounds("inline-rename-label").unwrap();
     let count = cx.debug_bounds("environment-variable-count").unwrap();
 
@@ -123,8 +130,10 @@ fn environment_rename_keeps_the_row_aligned_and_discards_cancelled_edits(cx: &mu
     cx.simulate_input("Another draft");
     cx.update(|_, cx| assert!(input.read(cx).value().contains("Another draft")));
 
-    let globals = cx.debug_bounds("environment-globals-row").unwrap();
-    cx.simulate_click(globals.center(), Modifiers::none());
+    cx.simulate_click(
+        gpui_kit::point(globals.left() + px(2.), globals.center().y),
+        Modifiers::none(),
+    );
     cx.run_until_parked();
 
     cx.update(|_, cx| {

@@ -67,20 +67,10 @@ pub fn render_folder_row(
         .px(px(6.))
         .rounded(px(4.))
         .border_1()
-        .border_color(if is_folder_selected && !is_renaming_folder {
-            t.border
-        } else {
-            t.transparent
-        })
-        .bg(if is_folder_selected {
-            t.bg_selected
-        } else {
-            t.transparent
-        })
+        .border_color(t.transparent)
         .text_color(t.text_secondary)
         .text_xs()
         .cursor_pointer()
-        .when(!is_folder_selected, |row| row.hover(|s| s.bg(t.bg_hover)))
         .when(!is_renaming_folder, move |this| {
             let this = if let Some(multi_payload) = multi_drag_payload {
                 this.on_drag(multi_payload, |item, _, _, cx| cx.new(|_| item.clone()))
@@ -198,9 +188,15 @@ pub fn render_folder_row(
             ctx,
         ));
 
-    row_frame(depth, 6., is_renaming_folder)
-        .child(header)
-        .into_any_element()
+    row_frame(
+        format!("sidebar-folder-row-{folder_id}"),
+        depth,
+        6.,
+        is_folder_selected,
+        is_renaming_folder,
+    )
+    .child(header)
+    .into_any_element()
 }
 
 #[allow(clippy::too_many_arguments)]

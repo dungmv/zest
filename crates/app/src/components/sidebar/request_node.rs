@@ -45,7 +45,7 @@ pub fn render_request_inner_pill(
     id_prefix: &str,
     is_renaming: bool,
     ctx: &SidebarRenderContext,
-) -> AnyElement {
+) -> (AnyElement, bool) {
     let t = theme();
     let is_req_active = ctx.active_req_id == Some(req.id.as_str());
     let is_viewing_example = is_req_active && ctx.active_example_name.is_some();
@@ -93,26 +93,14 @@ pub fn render_request_inner_pill(
         SidebarGitStatus::Clean => t.sidebar_foreground,
     };
 
-    div()
+    let content = div()
         .id(format!("{}-{}", id_prefix, req.id))
         .w_full()
         .h_full()
         .px(px(6.))
         .rounded(px(6.))
         .border_1()
-        .border_color(if is_selected && !is_renaming {
-            t.border
-        } else {
-            t.transparent
-        })
-        .bg(if is_selected {
-            t.bg_selected
-        } else if is_viewing_example {
-            t.bg_card
-        } else {
-            t.transparent
-        })
-        .when(!is_selected, |row| row.hover(|s| s.bg(t.bg_hover)))
+        .border_color(t.transparent)
         .cursor_pointer()
         .flex()
         .items_center()
@@ -259,7 +247,8 @@ pub fn render_request_inner_pill(
                     this.child(StatusCodeBadge::new(code))
                 }),
         )
-        .into_any_element()
+        .into_any_element();
+    (content, is_selected)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -519,6 +508,21 @@ fn render_request_label(
         ))
 }
 
+pub(super) fn request_row_frame(
+    id: impl Into<gpui_kit::ElementId>,
+    req_id: &str,
+    depth: usize,
+    is_selected: bool,
+    is_renaming: bool,
+    ctx: &SidebarRenderContext,
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    let is_viewing_example = ctx.active_req_id == Some(req_id) && ctx.active_example_name.is_some();
+    row_frame(id, depth, 6., is_selected, is_renaming)
+        .when(is_viewing_example && !is_selected && !is_renaming, |row| {
+            row.bg(theme().bg_card)
+        })
+}
+
 pub fn render_request_row(
     req: &SidebarReqItem,
     depth: usize,
@@ -528,7 +532,7 @@ pub fn render_request_row(
 ) -> AnyElement {
     let examples_expanded = (!req.examples.is_empty()).then_some(is_expanded);
     let is_renaming = ctx.renaming.req_id == Some(req.id.as_str());
-    let pill = render_request_inner_pill(
+    let (pill, is_selected) = render_request_inner_pill(
         req,
         examples_expanded,
         req_git_status,
@@ -536,7 +540,14 @@ pub fn render_request_row(
         is_renaming,
         ctx,
     );
-    row_frame(depth, 6., is_renaming)
-        .child(pill)
-        .into_any_element()
+    request_row_frame(
+        format!("sidebar-request-row-{}", req.id),
+        &req.id,
+        depth,
+        is_selected,
+        is_renaming,
+        ctx,
+    )
+    .child(pill)
+    .into_any_element()
 }
