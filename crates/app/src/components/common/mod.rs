@@ -3,6 +3,7 @@
 
 pub(crate) mod editor;
 pub mod format_json;
+pub(crate) mod inline_rename;
 pub mod secret;
 pub mod toolbar;
 pub use format_json::*;

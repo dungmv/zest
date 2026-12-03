@@ -1,5 +1,7 @@
 mod detail_header;
 mod env_list;
+#[cfg(all(test, debug_assertions))]
+mod tests;
 mod var_table;
 
 pub use var_table::EnvVarTable;

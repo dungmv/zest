@@ -1,15 +1,15 @@
-use crate::app::actions::DismissModal;
+use crate::components::common::inline_rename::{inline_rename_name, inline_rename_row};
 use crate::state::{EnvironmentState, ModalState, SidebarState};
 use crate::theme::{theme, LIST_ROW_HEIGHT};
 use gpui_kit::assets::IconName;
-use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::component::input::InputState;
 use gpui_kit::component::menu::{ContextMenuExt as _, PopupMenuItem};
 use gpui_kit::component::scroll::ScrollableElement as _;
-use gpui_kit::component::{Icon, Sizable as _};
+use gpui_kit::component::Icon;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, Div, Entity, InteractiveElement as _, IntoElement, MouseButton, ParentElement,
-    SharedString, StatefulInteractiveElement as _, Styled,
+    div, px, Div, Entity, InteractiveElement as _, ParentElement, SharedString,
+    StatefulInteractiveElement as _, Styled,
 };
 use zest_core::models::{Environment, GLOBALS_ENV_ID};
 
@@ -57,7 +57,7 @@ pub(super) fn render_env_list_sidebar(props: EnvListProps) -> Div {
                     let modal_s = modal_clone.clone();
                     let is_sel = is_global_selected;
                     let count = global_var_count;
-                    div()
+                    let row = div()
                         .id("env-item-globals")
                         .h(px(LIST_ROW_HEIGHT))
                         .px(px(8.))
@@ -87,11 +87,6 @@ pub(super) fn render_env_list_sidebar(props: EnvListProps) -> Div {
                                 .child(
                                     div()
                                         .text_xs()
-                                        .font_weight(if is_sel {
-                                            gpui_kit::FontWeight::SEMIBOLD
-                                        } else {
-                                            gpui_kit::FontWeight::NORMAL
-                                        })
                                         .text_color(if is_sel {
                                             t.text_primary
                                         } else {
@@ -111,7 +106,10 @@ pub(super) fn render_env_list_sidebar(props: EnvListProps) -> Div {
                                 .text_xs()
                                 .text_color(t.text_muted)
                                 .child(format!("{}", count)),
-                        )
+                        );
+                    #[cfg(test)]
+                    let row = row.debug_selector(|| "environment-globals-row".into());
+                    row
                 }),
         )
         // Environments Section Header
@@ -171,21 +169,31 @@ pub(super) fn render_env_list_sidebar(props: EnvListProps) -> Div {
                 .children(envs.into_iter().map(|env| {
                     let is_sel = selected_id == env.id;
                     let is_renaming = renaming_env_id.as_deref() == Some(&env.id);
-                    let env_id = env.id.clone();
+                    let rename_input = rename_env_input.as_ref().filter(|_| is_renaming);
                     let env_name = env.name.clone();
                     let env_id_click = env.id.clone();
                     let env_name_click = env.name.clone();
-                    let count = env.variables.len();
+                    let count = div()
+                        .flex_shrink_0()
+                        .px(px(5.))
+                        .py(px(1.))
+                        .rounded(px(8.))
+                        .bg(t.bg_card)
+                        .border_1()
+                        .border_color(t.border)
+                        .text_xs()
+                        .text_color(t.text_muted)
+                        .child(env.variables.len().to_string());
+                    #[cfg(test)]
+                    let count = count.debug_selector(|| "environment-variable-count".into());
 
                     let modal_sel = modal_clone.clone();
                     let sidebar_sel = sidebar_clone.clone();
                     let ws_sel = ws_clone.clone();
 
-                    div()
+                    inline_rename_row(8., 8., is_renaming)
                         .id(SharedString::from(format!("env-sidebar-item-{}", env.id)))
-                        .h(px(LIST_ROW_HEIGHT))
                         .flex_shrink_0()
-                        .px(px(8.))
                         .rounded(px(5.))
                         .cursor_pointer()
                         .bg(if is_sel {
@@ -194,9 +202,6 @@ pub(super) fn render_env_list_sidebar(props: EnvListProps) -> Div {
                             gpui_kit::transparent_black()
                         })
                         .hover(|s| s.bg(if is_sel { t.bg_selected } else { t.bg_hover }))
-                        .flex()
-                        .items_center()
-                        .justify_between()
                         .on_click(move |ev, window, cx| {
                             if is_renaming {
                                 return;
@@ -264,88 +269,30 @@ pub(super) fn render_env_list_sidebar(props: EnvListProps) -> Div {
                             }
                         })
                         .child(
-                            div()
-                                .flex_1()
-                                .min_w(px(0.))
-                                .flex()
-                                .items_center()
-                                .gap(px(6.))
-                                .overflow_hidden()
-                                .child(
-                                    if let (true, Some(inp)) =
-                                        (is_renaming, rename_env_input.as_ref())
-                                    {
-                                        let sb_esc = sidebar_clone.clone();
-                                        div()
-                                            .flex_1()
-                                            .min_w(px(0.))
-                                            .h(px(22.))
-                                            .px(px(4.))
-                                            .rounded(px(4.))
-                                            .bg(t.bg_input)
-                                            .border_1()
-                                            .border_color(t.border_focus)
-                                            .flex()
-                                            .items_center()
-                                            .on_mouse_down(MouseButton::Left, |_, _, cx| {
-                                                cx.stop_propagation();
-                                            })
-                                            .on_action(move |_: &DismissModal, _, cx| {
-                                                sb_esc.update(cx, |state, cx| {
-                                                    state.cancel_renaming_environment(cx);
-                                                });
-                                            })
-                                            .child(
-                                                Input::new(inp)
-                                                    .id(format!(
-                                                        "rename-env-input-field-{}",
-                                                        env_id
-                                                    ))
-                                                    .appearance(false)
-                                                    .bordered(false)
-                                                    .focus_bordered(false)
-                                                    .cleanable(false)
-                                                    .xsmall()
-                                                    .font_weight(if is_sel {
-                                                        gpui_kit::FontWeight::SEMIBOLD
-                                                    } else {
-                                                        gpui_kit::FontWeight::NORMAL
-                                                    }),
-                                            )
-                                            .into_any_element()
-                                    } else {
-                                        div()
-                                            .truncate()
-                                            .text_xs()
-                                            .font_weight(if is_sel {
-                                                gpui_kit::FontWeight::SEMIBOLD
-                                            } else {
-                                                gpui_kit::FontWeight::NORMAL
-                                            })
-                                            .text_color(if is_sel {
-                                                t.text_primary
-                                            } else {
-                                                t.text_secondary
-                                            })
-                                            .child(env_name)
-                                            .into_any_element()
-                                    },
-                                ),
+                            inline_rename_name(
+                                env_name,
+                                if is_sel {
+                                    t.text_primary
+                                } else {
+                                    t.text_secondary
+                                },
+                                rename_input,
+                                &sidebar_clone,
+                            )
+                            .when_some(rename_input, |name, input| {
+                                let input = input.clone();
+                                let sidebar = sidebar_clone.clone();
+                                // Cancel during mouse capture, before the clicked control can blur the input.
+                                name.on_mouse_down_out(move |_, _, cx| {
+                                    sidebar.update(cx, |state, cx| {
+                                        if state.rename_env_input() == Some(&input) {
+                                            state.cancel_any_renaming(cx);
+                                        }
+                                    });
+                                })
+                            }),
                         )
-                        .child(
-                            div().flex().items_center().gap(px(4.)).child(
-                                div()
-                                    .px(px(5.))
-                                    .py(px(1.))
-                                    .rounded(px(8.))
-                                    .bg(t.bg_card)
-                                    .border_1()
-                                    .border_color(t.border)
-                                    .text_xs()
-                                    .text_color(t.text_muted)
-                                    .child(format!("{}", count)),
-                            ),
-                        )
+                        .child(count)
                 })),
         )
         // Sidebar footer hint

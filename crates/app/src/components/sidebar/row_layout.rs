@@ -1,29 +1,10 @@
-use crate::app::actions::DismissModal;
+use crate::components::common::inline_rename::{inline_rename_name, inline_rename_row};
 use crate::state::SidebarState;
-use crate::theme::{theme, LIST_ROW_HEIGHT};
-use gpui_kit::component::input::{Input, InputState};
-use gpui_kit::component::Sizable as _;
-use gpui_kit::{
-    div, px, rems, Div, Entity, FontWeight, Hsla, InteractiveElement as _, MouseButton,
-    ParentElement, SharedString, Styled,
-};
+use gpui_kit::component::input::InputState;
+use gpui_kit::{Div, Entity, FontWeight, Hsla, SharedString, Styled};
 
 pub(super) fn row_frame(depth: usize, right_inset: f32, is_renaming: bool) -> Div {
-    let t = theme();
-    div()
-        .w_full()
-        .h(px(LIST_ROW_HEIGHT))
-        // Reserve the border in both modes so changing its color cannot move the row contents.
-        .border_1()
-        .border_color(if is_renaming {
-            t.border_focus
-        } else {
-            t.transparent
-        })
-        .pl(px(5. + depth as f32 * 14.))
-        .pr(px(right_inset - 1.))
-        .flex()
-        .items_center()
+    inline_rename_row(6. + depth as f32 * 14., right_inset, is_renaming)
 }
 
 pub(super) fn row_name(
@@ -32,53 +13,20 @@ pub(super) fn row_name(
     input: Option<&Entity<InputState>>,
     sidebar: &Entity<SidebarState>,
 ) -> Div {
-    let line_height = rems(1.25);
-    let slot = div()
-        .flex_1()
-        .min_w(px(0.))
-        .h_full()
-        .flex()
-        .items_center()
-        .text_xs()
+    inline_rename_name(name, color, input, sidebar)
         .font_family(".SystemMonoFont")
         .font_weight(FontWeight::NORMAL)
-        .text_color(color)
-        .line_height(line_height);
-
-    if let Some(input) = input {
-        let sidebar = sidebar.clone();
-        slot.child(
-            div()
-                .id("rename-name")
-                .size_full()
-                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                .on_action(move |_: &DismissModal, _, cx| {
-                    sidebar.update(cx, |state, cx| state.cancel_any_renaming(cx));
-                    cx.stop_propagation();
-                })
-                .child(
-                    Input::new(input)
-                        .appearance(false)
-                        .xsmall()
-                        .size_full()
-                        .px(px(0.))
-                        .line_height(line_height),
-                ),
-        )
-    } else {
-        let label = div().w_full().truncate().child(name.into());
-        #[cfg(test)]
-        let label = label.debug_selector(|| "sidebar-row-name-label".into());
-        slot.child(label)
-    }
 }
 
 #[cfg(all(test, debug_assertions))]
 mod tests {
     use super::*;
+    use crate::app::actions::DismissModal;
     use crate::state::CollectionState;
+    use crate::theme::theme;
     use gpui_kit::{
-        AppContext as _, Context, Focusable as _, KeyBinding, Render, TestAppContext, Window,
+        div, px, AppContext as _, Context, Focusable as _, InteractiveElement as _, KeyBinding,
+        ParentElement, Render, TestAppContext, Window,
     };
     use std::sync::Arc;
     use zest_core::storage::FsWorkspaceStore;
@@ -134,7 +82,7 @@ mod tests {
 
         let frame = cx.debug_bounds("sidebar-row-frame").unwrap();
         let icon = cx.debug_bounds("sidebar-row-icon").unwrap();
-        let label = cx.debug_bounds("sidebar-row-name-label").unwrap();
+        let label = cx.debug_bounds("inline-rename-label").unwrap();
 
         let input = cx.update(|window, cx| {
             sidebar.update(cx, |state, cx| {
@@ -161,7 +109,7 @@ mod tests {
         cx.run_until_parked();
 
         cx.update(|_, cx| assert!(sidebar.read(cx).rename_folder_input().is_none()));
-        assert_eq!(cx.debug_bounds("sidebar-row-name-label"), Some(label));
+        assert_eq!(cx.debug_bounds("inline-rename-label"), Some(label));
         assert_eq!(cx.debug_bounds("sidebar-row-icon"), Some(icon));
     }
 }

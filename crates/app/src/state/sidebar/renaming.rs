@@ -190,12 +190,6 @@ impl SidebarState {
         self.renaming.example.as_ref().map(|r| &r.input)
     }
 
-    pub fn cancel_renaming_environment(&mut self, cx: &mut Context<Self>) {
-        if self.renaming.env.take().is_some() {
-            cx.notify();
-        }
-    }
-
     pub fn cancel_any_renaming(&mut self, cx: &mut Context<Self>) -> bool {
         let mut cancelled = false;
         if self.renaming.request.take().is_some() {
