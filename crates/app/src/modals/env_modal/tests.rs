@@ -1,11 +1,40 @@
 use super::*;
 use crate::app::actions::DismissModal;
 use gpui_kit::{
-    AppContext as _, Context, Focusable as _, KeyBinding, Modifiers, Render, TestAppContext,
+    point, AppContext as _, Bounds, Context, Focusable as _, KeyBinding, Modifiers, Pixels, Render,
+    TestAppContext, VisualTestContext,
 };
 use std::sync::Arc;
 use zest_core::models::Environment;
 use zest_core::storage::FsWorkspaceStore;
+
+fn assert_hover_clears_on_selected_row(
+    cx: &mut VisualTestContext,
+    unselected: Bounds<Pixels>,
+    selected: Bounds<Pixels>,
+) {
+    let t = theme();
+    for (target, should_hover) in [(unselected, true), (selected, false)] {
+        cx.simulate_mouse_move(
+            point(target.left() + px(2.), target.center().y),
+            None,
+            Modifiers::none(),
+        );
+        cx.update(|window, _| {
+            let scale = window.scale_factor();
+            let quads = window.painted_quads();
+            assert_eq!(
+                quads.iter().any(|quad| {
+                    quad.bounds == unselected.scale(scale) && quad.background == t.bg_hover.into()
+                }),
+                should_hover,
+            );
+            assert!(quads.iter().any(|quad| {
+                quad.bounds == selected.scale(scale) && quad.background == t.bg_selected.into()
+            }));
+        });
+    }
+}
 
 struct EnvModalHost {
     env: Entity<EnvironmentState>,
@@ -82,6 +111,7 @@ fn environment_rename_keeps_the_row_aligned_and_discards_cancelled_edits(cx: &mu
         assert_eq!(row.left(), sidebar_bounds.left());
         assert_eq!(row.right(), sidebar_bounds.right() - px(1.));
     }
+    assert_hover_clears_on_selected_row(cx, globals, custom);
     let label = cx.debug_bounds("inline-rename-label").unwrap();
     let count = cx.debug_bounds("environment-variable-count").unwrap();
 
@@ -148,4 +178,5 @@ fn environment_rename_keeps_the_row_aligned_and_discards_cancelled_edits(cx: &mu
     });
     assert_eq!(cx.debug_bounds("inline-rename-label"), Some(label));
     assert_eq!(cx.debug_bounds("environment-variable-count"), Some(count));
+    assert_hover_clears_on_selected_row(cx, custom, globals);
 }
