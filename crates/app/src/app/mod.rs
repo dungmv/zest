@@ -150,7 +150,7 @@ impl AppView {
     pub fn send_ws_message(&self, window: &mut Window, cx: &mut App) {
         let text = self
             .composer_inputs
-            .ws_message_textarea
+            .ws_message_editor
             .read(cx)
             .value()
             .to_string();
@@ -174,7 +174,7 @@ impl AppView {
         self.runner.send_ws_message(text, cx);
         if self.runner.engines.ws.is_connected(&req_id) {
             self.composer_inputs
-                .ws_message_textarea
+                .ws_message_editor
                 .update(cx, |txt, cx| {
                     txt.set_value(String::new(), window, cx);
                 });

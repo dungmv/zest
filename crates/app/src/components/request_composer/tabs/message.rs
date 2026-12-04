@@ -25,7 +25,7 @@ pub(in crate::components::request_composer) fn render_message_tab(
                     WsMessageTabContext {
                         workspace_state: &av.state.collection,
                         editor_state: &av.state.session,
-                        message_textarea: &av.composer_inputs.ws_message_textarea,
+                        message_editor: &av.composer_inputs.ws_message_editor,
                         on_send_message: std::rc::Rc::new(move |window, cx| {
                             view_send.update(cx, |view, cx| {
                                 view.send_ws_message(window, cx);

@@ -36,7 +36,7 @@ pub fn setup_app_subscriptions(
 ) -> Vec<Subscription> {
     let mut subscriptions = Vec::new();
     subscribe_url_input(&targets, &mut subscriptions, window, cx);
-    subscribe_body_editors(&targets, &mut subscriptions, cx);
+    subscribe_body_editor(&targets, &mut subscriptions, cx);
     subscribe_protocol_editors(&targets, &mut subscriptions, cx);
     subscribe_auth_inputs(&targets, &mut subscriptions, cx);
     subscribe_script_editors(&targets, &mut subscriptions, cx);
@@ -140,70 +140,36 @@ fn subscribe_url_input(
     ));
 }
 
-fn subscribe_body_editors(
+fn subscribe_body_editor(
     targets: &SubscriptionTargets<'_>,
     subscriptions: &mut Vec<Subscription>,
     cx: &mut Context<AppView>,
 ) {
-    let editor_state = targets.editor_state;
-    let workspace_state = targets.collection_state;
-    let json_editor = &targets.composer_inputs.json_editor;
-    let xml_editor = &targets.composer_inputs.xml_editor;
-    let raw_textarea = &targets.composer_inputs.raw_textarea;
-
-    // 2. Subscribe to JSON editor change
-    let ed_json = editor_state.clone();
-    let ws_json = workspace_state.clone();
-    let env_json = targets.env_state.clone();
-    let dec_json = targets.composer_inputs.env_decorations.json.clone();
-    subscriptions.push(cx.subscribe(json_editor, move |_, txt, event, cx| {
-        if let InputEvent::Change = event {
-            let val = txt.read(cx).value().to_string();
-            dec_json.sync(&val, &env_json, cx);
-            let active_id = ed_json.read(cx).active_request_id().to_string();
-            ws_json.update(cx, |ws, _| {
-                ws.update_active_request(&active_id, |r| r.set_body_json(val));
-            });
-            ed_json.update(cx, |ed, cx| ed.mark_dirty(cx));
-        }
-    }));
-
-    // 2b. Subscribe to XML editor change
-    let ed_xml = editor_state.clone();
-    let ws_xml = workspace_state.clone();
-    let env_xml = targets.env_state.clone();
-    let dec_xml = targets.composer_inputs.env_decorations.xml.clone();
-    subscriptions.push(cx.subscribe(xml_editor, move |_, txt, event, cx| {
-        if let InputEvent::Change = event {
-            let val = txt.read(cx).value().to_string();
-            dec_xml.sync(&val, &env_xml, cx);
-            let active_id = ed_xml.read(cx).active_request_id().to_string();
-            ws_xml.update(cx, |ws, _| {
-                ws.update_active_request(&active_id, |r| {
-                    r.set_raw_body(val, "application/xml".to_string())
-                });
-            });
-            ed_xml.update(cx, |ed, cx| ed.mark_dirty(cx));
-        }
-    }));
-
-    // 3. Subscribe to Raw textarea change
-    let ed_raw = editor_state.clone();
-    let ws_raw = workspace_state.clone();
-    subscriptions.push(cx.subscribe(raw_textarea, move |_, txt, event, cx| {
-        if let InputEvent::Change = event {
-            let val = txt.read(cx).value().to_string();
-            let active_id = ed_raw.read(cx).active_request_id().to_string();
-            ws_raw.update(cx, |ws, _| {
-                ws.update_active_request(&active_id, |r| {
-                    let content_type = match &r.body {
-                        RequestBody::Raw { content_type, .. } => content_type.clone(),
-                        _ => "text/plain".to_string(),
-                    };
-                    r.set_raw_body(val, content_type);
-                });
-            });
-            ed_raw.update(cx, |ed, cx| ed.mark_dirty(cx));
+    let session = targets.editor_state.clone();
+    let collection = targets.collection_state.clone();
+    let env = targets.env_state.clone();
+    let decorations = targets.composer_inputs.env_decorations.body.clone();
+    let editor = &targets.composer_inputs.body_editor;
+    subscriptions.push(cx.subscribe(editor, move |_, editor, event, cx| {
+        let InputEvent::Change = event else {
+            return;
+        };
+        let value = editor.read(cx).value();
+        let request_id = session.read(cx).active_request_id().to_string();
+        let changed = collection.update(cx, |state, _| {
+            state.mutate_request(&request_id, |request| match &mut request.body {
+                RequestBody::Json { content } | RequestBody::Raw { content, .. }
+                    if *content != value =>
+                {
+                    *content = value.to_string();
+                    true
+                }
+                _ => false,
+            }) == Some(true)
+        });
+        if changed {
+            decorations.sync(&value, &env, cx);
+            session.update(cx, |state, cx| state.mark_dirty(cx));
         }
     }));
 }

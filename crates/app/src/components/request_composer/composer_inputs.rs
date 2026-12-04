@@ -4,7 +4,7 @@ use crate::state::{
     CollectionState, ComposerSyncScope, EnvironmentState, ModalState, RequestSessionState,
 };
 use gpui_kit::component::input::{
-    EditorState as CodeEditorState, GutterDecorationCollection, InputState, TextareaState,
+    EditorState as CodeEditorState, GutterDecorationCollection, InputState,
 };
 use gpui_kit::{App, AppContext as _, Entity, Window};
 use std::rc::Rc;
@@ -45,8 +45,7 @@ pub struct GraphQLComposerFields {
 
 /// Environment variable decoration handles for all multi-line code editors in the composer.
 pub struct EnvEditorDecorationSet {
-    pub json: EnvEditorDecorations,
-    pub xml: EnvEditorDecorations,
+    pub body: EnvEditorDecorations,
     pub grpc_message: EnvEditorDecorations,
     pub graphql_query: EnvEditorDecorations,
     pub graphql_variables: EnvEditorDecorations,
@@ -63,18 +62,16 @@ pub struct AuthComposerFields {
 
 pub struct ComposerInputs {
     pub url_input: Entity<InputState>,
-    pub json_editor: Entity<CodeEditorState>,
-    pub xml_editor: Entity<CodeEditorState>,
-    pub raw_textarea: Entity<TextareaState>,
+    pub body_editor: Entity<CodeEditorState>,
     pub pre_script_editor: Entity<CodeEditorState>,
     pub test_script_editor: Entity<CodeEditorState>,
     pub auth: AuthComposerFields,
     pub grpc: GrpcComposerFields,
     pub graphql: GraphQLComposerFields,
     pub env_decorations: EnvEditorDecorationSet,
-    /// WebSocket outgoing message box (session-only, never persisted).
-    pub ws_message_textarea: Entity<TextareaState>,
-    /// Request that currently owns `ws_message_textarea` content.
+    /// WebSocket outgoing message editor (session-only, never persisted).
+    pub ws_message_editor: Entity<CodeEditorState>,
+    /// Request that currently owns `ws_message_editor` content.
     ws_message_owner: Option<String>,
 }
 
@@ -93,27 +90,20 @@ impl ComposerInputs {
                 .placeholder("Enter request URL (e.g. https://httpbin.org/get)")
         });
 
-        let json_editor = cx.new(|cx| {
+        let body_editor = cx.new(|cx| {
             let mut state = CodeEditorState::new(window, cx);
             state.set_highlighter_factory(highlighter_factory.clone(), cx);
             state.lsp_mut().completion_provider =
                 Some(Rc::new(EnvCompletionProvider::new(env_state.clone())));
             attach_env_lsp(&mut state, env_state.clone(), modal_state.clone());
-            state.language("json").line_number(true).folding(true)
+            state
+                .language("plaintext")
+                .line_number(true)
+                .folding(false)
+                .auto_close(false)
+                .smart_indent(false)
         });
-        let json_env_dec = json_editor.update(cx, EnvEditorDecorations::new);
-
-        let xml_editor = cx.new(|cx| {
-            let mut state = CodeEditorState::new(window, cx);
-            state.set_highlighter_factory(highlighter_factory.clone(), cx);
-            state.lsp_mut().completion_provider =
-                Some(Rc::new(EnvCompletionProvider::new(env_state.clone())));
-            attach_env_lsp(&mut state, env_state.clone(), modal_state.clone());
-            state.language("xml").line_number(true).folding(true)
-        });
-        let xml_env_dec = xml_editor.update(cx, EnvEditorDecorations::new);
-
-        let raw_textarea = cx.new(|cx| TextareaState::new(window, cx));
+        let body_env_dec = body_editor.update(cx, EnvEditorDecorations::new);
 
         let grpc_message_editor = cx.new(|cx| {
             let mut state = CodeEditorState::new(window, cx);
@@ -133,7 +123,11 @@ impl ComposerInputs {
         });
         let grpc_diagnostics_hover = std::rc::Rc::new(std::cell::Cell::new(false));
 
-        let ws_message_textarea = cx.new(|cx| TextareaState::new(window, cx));
+        let ws_message_editor = cx.new(|cx| {
+            let mut state = CodeEditorState::new(window, cx);
+            state.set_highlighter_factory(highlighter_factory.clone(), cx);
+            state.language("plaintext").line_number(true).folding(false)
+        });
 
         // The GraphQL editors need their own env handle: `env_state` is
         // moved into the script editors below.
@@ -206,9 +200,7 @@ impl ComposerInputs {
 
         Self {
             url_input,
-            json_editor,
-            xml_editor,
-            raw_textarea,
+            body_editor,
             pre_script_editor,
             test_script_editor,
             auth: AuthComposerFields {
@@ -232,27 +224,24 @@ impl ComposerInputs {
                 diagnostics_hover: graphql_diagnostics_hover,
             },
             env_decorations: EnvEditorDecorationSet {
-                json: json_env_dec,
-                xml: xml_env_dec,
+                body: body_env_dec,
                 grpc_message: grpc_env_dec,
                 graphql_query: graphql_query_env_dec,
                 graphql_variables: graphql_variables_env_dec,
             },
-            ws_message_textarea,
+            ws_message_editor,
             ws_message_owner: None,
         }
     }
 
     /// Recomputes environment variable decorations across all env-aware code editors.
     pub fn refresh_all_env_decorations(&self, env_state: &Entity<EnvironmentState>, cx: &mut App) {
-        let json_val = self.json_editor.read(cx).value().to_string();
-        let xml_val = self.xml_editor.read(cx).value().to_string();
+        let body = self.body_editor.read(cx).value();
         let grpc_val = self.grpc.message_editor.read(cx).value().to_string();
         let gql_query_val = self.graphql.query_editor.read(cx).value().to_string();
         let gql_vars_val = self.graphql.variables_editor.read(cx).value().to_string();
 
-        self.env_decorations.json.sync(&json_val, env_state, cx);
-        self.env_decorations.xml.sync(&xml_val, env_state, cx);
+        self.env_decorations.body.sync(&body, env_state, cx);
         self.env_decorations
             .grpc_message
             .sync(&grpc_val, env_state, cx);
@@ -364,47 +353,54 @@ impl ComposerInputs {
             });
         }
 
-        match &req.body {
-            RequestBody::Json { content: json_str } => {
-                self.json_editor.update(cx, |txt, cx| {
-                    txt.set_value(json_str.clone(), window, cx);
-                });
-            }
+        let (body_language, body_content) = match &req.body {
+            RequestBody::Json { content } => ("json", content.as_str()),
             RequestBody::Raw {
                 content,
                 content_type,
             } => {
-                if content_type == "application/xml" || content_type == "text/xml" {
-                    self.xml_editor.update(cx, |txt, cx| {
-                        txt.set_value(content.clone(), window, cx);
-                    });
-                }
-                self.raw_textarea.update(cx, |txt, cx| {
-                    txt.set_value(content.clone(), window, cx);
-                });
+                let language = if matches!(content_type.as_str(), "application/xml" | "text/xml") {
+                    "xml"
+                } else {
+                    "plaintext"
+                };
+                (language, content.as_str())
             }
             RequestBody::None
             | RequestBody::FormUrlEncoded { .. }
             | RequestBody::Multipart { .. }
-            | RequestBody::Binary { .. } => {
-                self.json_editor.update(cx, |txt, cx| {
-                    txt.set_value(String::new(), window, cx);
-                });
-                self.raw_textarea.update(cx, |txt, cx| {
-                    txt.set_value(String::new(), window, cx);
-                });
+            | RequestBody::Binary { .. } => ("plaintext", ""),
+        };
+        self.body_editor.update(cx, |editor, cx| {
+            if editor.language_name() != body_language {
+                let structured = body_language != "plaintext";
+                editor.set_highlighter(body_language, cx);
+                editor.set_folding(structured, window, cx);
+                editor.set_auto_close(structured, window, cx);
+                editor.set_smart_indent(structured, window, cx);
             }
-        }
+            editor.set_value(body_content, window, cx);
+        });
 
         // Protocol-specific message editors. gRPC payload is persisted in the
-        // request file; the WebSocket outgoing box is session-only, so it is
+        // request file; the WebSocket outgoing editor is session-only, so it is
         // cleared when switching to a different request.
         if matches!(scope, ComposerSyncScope::All)
             && self.ws_message_owner.as_deref() != Some(req_id)
         {
             self.ws_message_owner = Some(req_id.to_string());
-            self.ws_message_textarea.update(cx, |txt, cx| {
+            self.ws_message_editor.update(cx, |txt, cx| {
                 txt.set_value(String::new(), window, cx);
+            });
+        }
+        if req.protocol == Protocol::WebSocket {
+            let is_json = req.ws_message_format.is_json();
+            let language = if is_json { "json" } else { "plaintext" };
+            self.ws_message_editor.update(cx, |editor, cx| {
+                if editor.language_name() != language {
+                    editor.set_highlighter(language, cx);
+                    editor.set_folding(is_json, window, cx);
+                }
             });
         }
         if req.protocol == Protocol::Grpc {
@@ -452,5 +448,125 @@ impl ComposerInputs {
         }
 
         self.refresh_all_env_decorations(env_state, cx);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gpui_kit::TestAppContext;
+    use std::sync::Arc;
+    use zest_core::models::WsMessageFormat;
+    use zest_core::storage::{FsWorkspaceStore, WorkspaceStore};
+
+    #[gpui_kit::test]
+    fn http_body_types_reuse_the_same_editor(cx: &mut TestAppContext) {
+        let dir = tempfile::tempdir().expect("create workspace directory");
+        let store = Arc::new(FsWorkspaceStore::new(dir.path()));
+        store.init_workspace("test").expect("initialize workspace");
+        let collection =
+            cx.new(|_| CollectionState::new_for_path(dir.path().into(), store.clone()));
+        let env = cx.new(|_| EnvironmentState::empty(store));
+        let modal = cx.new(|_| ModalState::new());
+        let session = cx.new(|_| RequestSessionState::new());
+        let (_, cx) = cx.add_window_view(CodeEditorState::new);
+
+        cx.update(|window, cx| {
+            let mut inputs = ComposerInputs::new(
+                window,
+                env.clone(),
+                modal,
+                session,
+                collection.clone(),
+                Rc::new(|_| None),
+                cx,
+            );
+            let editor = inputs.body_editor.clone();
+            let content = "{\n  \"message\": \"Xin chào\"\n}";
+            for (body, language) in [
+                (RequestBody::json(content), "json"),
+                (RequestBody::raw(content, "text/xml"), "xml"),
+                (RequestBody::raw(content, "text/plain"), "plaintext"),
+                (RequestBody::json(content), "json"),
+            ] {
+                collection.update(cx, |state, _| {
+                    state.update_active_request("scratch", |req| req.set_body_type(body));
+                });
+                inputs.sync_inputs(
+                    "scratch",
+                    ComposerSyncScope::BodyOnly,
+                    &collection,
+                    &env,
+                    window,
+                    cx,
+                );
+
+                assert_eq!(inputs.body_editor.entity_id(), editor.entity_id());
+                let state = editor.read(cx);
+                assert_eq!(state.language_name(), language);
+                assert_eq!(state.value(), content);
+            }
+        });
+    }
+
+    #[gpui_kit::test]
+    fn websocket_format_changes_preserve_the_message_draft(cx: &mut TestAppContext) {
+        let dir = tempfile::tempdir().expect("create workspace directory");
+        let store = Arc::new(FsWorkspaceStore::new(dir.path()));
+        store.init_workspace("test").expect("initialize workspace");
+        let mut collection = CollectionState::new_for_path(dir.path().into(), store.clone());
+        let request = collection.create_request_internal(None, Protocol::WebSocket);
+        let collection = cx.new(|_| collection);
+        let env = cx.new(|_| EnvironmentState::empty(store));
+        let modal = cx.new(|_| ModalState::new());
+        let session = cx.new(|_| RequestSessionState::new());
+        let (_, cx) = cx.add_window_view(CodeEditorState::new);
+
+        cx.update(|window, cx| {
+            let mut inputs = ComposerInputs::new(
+                window,
+                env.clone(),
+                modal,
+                session,
+                collection.clone(),
+                Rc::new(|_| None),
+                cx,
+            );
+            inputs.sync_inputs(
+                &request.id,
+                ComposerSyncScope::All,
+                &collection,
+                &env,
+                window,
+                cx,
+            );
+            let draft = "{\n  \"message\": \"Xin chào\"\n}";
+            inputs.ws_message_editor.update(cx, |editor, cx| {
+                editor.set_value(draft, window, cx);
+            });
+
+            for (format, language) in [
+                (WsMessageFormat::Json, "json"),
+                (WsMessageFormat::Text, "plaintext"),
+            ] {
+                collection.update(cx, |state, _| {
+                    state.update_active_request(&request.id, |req| {
+                        req.set_ws_message_format(format)
+                    });
+                });
+                inputs.sync_inputs(
+                    &request.id,
+                    ComposerSyncScope::BodyOnly,
+                    &collection,
+                    &env,
+                    window,
+                    cx,
+                );
+
+                let editor = inputs.ws_message_editor.read(cx);
+                assert_eq!(editor.language_name(), language);
+                assert_eq!(editor.value(), draft);
+            }
+        });
     }
 }

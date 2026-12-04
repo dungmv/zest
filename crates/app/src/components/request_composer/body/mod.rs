@@ -11,8 +11,10 @@ use self::{
     form::render_form_editor,
     multipart::{render_multipart_editor, MultipartContext},
 };
-use crate::components::common::{editor::format_xml, format_jsonc_editor, message_toolbar};
-use crate::editor_scheme::editor_scheme;
+use crate::components::common::{
+    editor::{composer_code_editor, format_xml},
+    format_jsonc_editor, message_toolbar,
+};
 use crate::state::{CollectionState, EnvironmentState, ModalState, RequestSessionState};
 use crate::theme::theme;
 use gpui_kit::assets::IconName;
@@ -20,7 +22,7 @@ use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::empty::{
     Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyMediaVariant, EmptyTitle,
 };
-use gpui_kit::component::input::{Editor, EditorState as CodeEditorState, Textarea, TextareaState};
+use gpui_kit::component::input::EditorState as CodeEditorState;
 use gpui_kit::component::Icon;
 use gpui_kit::component::Sizable as _;
 use gpui_kit::{div, px, App, Entity, IntoElement, ParentElement, RenderOnce, Styled, Window};
@@ -29,9 +31,7 @@ use zest_core::models::{KeyValuePair, MultipartItem, RequestBody};
 #[derive(IntoElement)]
 struct BodyEditor {
     editor_state: Entity<RequestSessionState>,
-    json_editor: Entity<CodeEditorState>,
-    xml_editor: Entity<CodeEditorState>,
-    raw_textarea: Entity<TextareaState>,
+    body_editor: Entity<CodeEditorState>,
     workspace_state: Option<Entity<CollectionState>>,
     env_state: Option<Entity<EnvironmentState>>,
     modal_state: Option<Entity<ModalState>>,
@@ -40,15 +40,11 @@ struct BodyEditor {
 impl BodyEditor {
     pub fn new(
         editor_state: Entity<RequestSessionState>,
-        json_editor: Entity<CodeEditorState>,
-        xml_editor: Entity<CodeEditorState>,
-        raw_textarea: Entity<TextareaState>,
+        body_editor: Entity<CodeEditorState>,
     ) -> Self {
         Self {
             editor_state,
-            json_editor,
-            xml_editor,
-            raw_textarea,
+            body_editor,
             workspace_state: None,
             env_state: None,
             modal_state: None,
@@ -108,33 +104,30 @@ impl BodyEditor {
     ) -> gpui_kit::AnyElement {
         if is_json {
             let ed_c = self.editor_state.clone();
-            let j_text = self.json_editor.clone();
+            let body_editor = self.body_editor.clone();
             Button::new("btn-format-json-body")
                 .ghost()
                 .xsmall()
                 .label("Format JSON")
                 .on_click(move |_, window, cx: &mut App| {
-                    format_jsonc_editor(&j_text, &ed_c, window, cx);
+                    format_jsonc_editor(&body_editor, &ed_c, window, cx);
                 })
                 .into_any_element()
         } else if is_xml {
-            let ed_c = self.editor_state.clone();
-            let xml_tx = self.xml_editor.clone();
+            let body_editor = self.body_editor.clone();
             Button::new("btn-format-xml-body")
                 .ghost()
                 .xsmall()
                 .label("Format XML")
                 .on_click(move |_, window, cx| {
-                    let raw = xml_tx.read(cx).value().to_string();
+                    let raw = body_editor.read(cx).value();
                     match format_xml(&raw) {
-                        Ok(pretty) => {
-                            xml_tx.update(cx, |txt, cx| {
-                                txt.set_value(pretty.clone(), window, cx);
-                            });
-                            ed_c.update(cx, |state, cx| {
-                                state.mark_dirty(cx);
+                        Ok(pretty) if pretty != raw => {
+                            body_editor.update(cx, |editor, cx| {
+                                editor.replace_all(pretty, window, cx);
                             });
                         }
+                        Ok(_) => {}
                         Err(e) => {
                             crate::notify::error_in("XML Format Error", e, window, cx);
                         }
@@ -198,7 +191,6 @@ impl BodyEditor {
         cx: &mut App,
     ) -> gpui_kit::AnyElement {
         let t = theme();
-        let scheme = editor_scheme();
         match body_ref {
             None | Some(BodyView::None) => Empty::new()
                 .header(
@@ -218,15 +210,9 @@ impl BodyEditor {
                         )),
                 )
                 .into_any_element(),
-            Some(BodyView::Json) => div()
+            Some(BodyView::Json | BodyView::Raw { .. }) => div()
                 .size_full()
-                .child(
-                    Editor::new(&self.json_editor)
-                        .text_color(scheme.foreground)
-                        .appearance(false)
-                        .bordered(false)
-                        .h(gpui_kit::relative(1.)),
-                )
+                .child(composer_code_editor(&self.body_editor))
                 .into_any_element(),
             Some(BodyView::Form(pairs)) => render_form_editor(
                 req_id_str,
@@ -248,26 +234,6 @@ impl BodyEditor {
                 window,
                 cx,
             ),
-            Some(BodyView::Raw { is_xml: true }) => div()
-                .size_full()
-                .child(
-                    Editor::new(&self.xml_editor)
-                        .text_color(scheme.foreground)
-                        .appearance(false)
-                        .bordered(false)
-                        .h(gpui_kit::relative(1.)),
-                )
-                .into_any_element(),
-            Some(BodyView::Raw { is_xml: false }) => div()
-                .size_full()
-                .child(
-                    Textarea::new(&self.raw_textarea)
-                        .text_color(scheme.foreground)
-                        .appearance(false)
-                        .bordered(false)
-                        .h(gpui_kit::relative(1.)),
-                )
-                .into_any_element(),
             Some(BodyView::Binary(file_path)) => {
                 let size_label = self.editor_state.read(cx).binary_file_size_label(file_path);
                 render_binary_editor(

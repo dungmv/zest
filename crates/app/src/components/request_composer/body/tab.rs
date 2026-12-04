@@ -8,9 +8,7 @@ pub(in crate::components::request_composer) fn render_body_tab(av: &AppView) -> 
         .child(
             BodyEditor::new(
                 av.state.session.clone(),
-                av.composer_inputs.json_editor.clone(),
-                av.composer_inputs.xml_editor.clone(),
-                av.composer_inputs.raw_textarea.clone(),
+                av.composer_inputs.body_editor.clone(),
             )
             .workspace_state(av.state.collection.clone())
             .env_state(av.state.env.clone())

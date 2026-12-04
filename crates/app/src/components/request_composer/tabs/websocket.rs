@@ -1,9 +1,10 @@
+use crate::components::common::editor::composer_code_editor;
 use crate::components::message_toolbar;
 use crate::state::{CollectionState, RequestSessionState};
 use crate::theme::theme;
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Textarea, TextareaState};
+use gpui_kit::component::input::EditorState;
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::{div, px, App, Entity, IntoElement, ParentElement, Styled};
@@ -11,21 +12,21 @@ use std::rc::Rc;
 use zest_core::models::WsMessageFormat;
 
 /// View callback routed through `AppView`; send needs `Window` to clear the
-/// textarea after a successful send.
+/// editor after a successful send.
 type SendMessageCallback = Rc<dyn Fn(&mut gpui_kit::Window, &mut App)>;
 
 pub(super) struct WsMessageTabContext<'a> {
     pub workspace_state: &'a Entity<CollectionState>,
     pub editor_state: &'a Entity<RequestSessionState>,
-    /// Session-only outgoing message box (never persisted).
-    pub message_textarea: &'a Entity<TextareaState>,
+    /// Session-only outgoing message editor (never persisted).
+    pub message_editor: &'a Entity<EditorState>,
     pub on_send_message: SendMessageCallback,
     pub on_ping: Rc<dyn Fn(&mut App)>,
 }
 
 /// WebSocket Message tab, styled after the HTTP Body tab: a Format
 /// (Text/JSON) dropdown on the left and Ping/Send on the right, above the
-/// outgoing message textarea.
+/// outgoing message editor.
 pub(super) fn render_ws_message_tab(
     msg_format: WsMessageFormat,
     ctx: WsMessageTabContext,
@@ -75,44 +76,30 @@ pub(super) fn render_ws_message_tab(
                                     ),
                             )
                             .dropdown_menu(move |menu, _window, _cx| {
-                                let mut m = menu;
-                                let ws_text = ws_menu.clone();
-                                let ed_text = ed_menu.clone();
-                                let id_text = req_id_menu.clone();
-                                m = m.item(
-                                    PopupMenuItem::new("Text")
-                                        .checked(msg_format.is_text())
-                                        .on_click(move |_, _, cx| {
-                                            crate::state::edit_active_request(
-                                                &ws_text,
-                                                &ed_text,
-                                                &id_text,
-                                                cx,
-                                                |r| {
-                                                    r.set_ws_message_format(WsMessageFormat::Text);
-                                                },
-                                            );
-                                        }),
-                                );
-                                let ws_json = ws_menu.clone();
-                                let ed_json = ed_menu.clone();
-                                let id_json = req_id_menu.clone();
-                                m = m.item(
-                                    PopupMenuItem::new("JSON")
-                                        .checked(msg_format.is_json())
-                                        .on_click(move |_, _, cx| {
-                                            crate::state::edit_active_request(
-                                                &ws_json,
-                                                &ed_json,
-                                                &id_json,
-                                                cx,
-                                                |r| {
-                                                    r.set_ws_message_format(WsMessageFormat::Json);
-                                                },
-                                            );
-                                        }),
-                                );
-                                m
+                                [WsMessageFormat::Text, WsMessageFormat::Json]
+                                    .into_iter()
+                                    .fold(menu, |menu, format| {
+                                        let collection = ws_menu.clone();
+                                        let session = ed_menu.clone();
+                                        let request_id = req_id_menu.clone();
+                                        menu.item(
+                                            PopupMenuItem::new(format.as_str())
+                                                .checked(msg_format == format)
+                                                .on_click(move |_, _, cx| {
+                                                    collection.update(cx, |state, _| {
+                                                        state.update_active_request(
+                                                            &request_id,
+                                                            |req| {
+                                                                req.set_ws_message_format(format);
+                                                            },
+                                                        );
+                                                    });
+                                                    session.update(cx, |state, cx| {
+                                                        state.notify_body_changed(cx);
+                                                    });
+                                                }),
+                                        )
+                                    })
                             }),
                     ),
                 )
@@ -135,13 +122,12 @@ pub(super) fn render_ws_message_tab(
                         }),
                 ),
         )
-        // Outgoing message editor. Content is session-only, never persisted.
         .child(
-            div().flex_1().min_h(px(0.)).overflow_hidden().child(
-                Textarea::new(ctx.message_textarea)
-                    .appearance(false)
-                    .bordered(false)
-                    .h(gpui_kit::relative(1.)),
-            ),
+            div()
+                .flex_1()
+                .min_h(px(0.))
+                .w_full()
+                .overflow_hidden()
+                .child(composer_code_editor(ctx.message_editor)),
         )
 }
