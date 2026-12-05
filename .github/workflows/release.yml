@@ -75,11 +75,37 @@ jobs:
         with:
           target: ${{ matrix.target }}
 
+      - name: Add LLVM tools to PATH (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $LlvmBin = Join-Path $env:ProgramFiles 'LLVM/bin'
+          foreach ($Tool in 'llvm-rc.exe', 'llvm-readobj.exe') {
+            if (-not (Test-Path -LiteralPath (Join-Path $LlvmBin $Tool) -PathType Leaf)) {
+              throw "Missing $Tool in $LlvmBin"
+            }
+          }
+          $LlvmBin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
       - name: Build release binary
         env:
           ZEST_APP_VERSION: ${{ github.ref_name }}
           ZEST_COMMIT_SHA: ${{ github.sha }}
         run: cargo build --release -p zest --target ${{ matrix.target }}
+
+      - name: Verify embedded icon (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $Binary = "target/${{ matrix.target }}/release/${{ matrix.binary_name }}"
+          $Resources = llvm-readobj --coff-resources $Binary | Out-String
+          if ($LASTEXITCODE -ne 0) {
+            throw "Failed to read Windows resources from $Binary"
+          }
+          if ($Resources -notmatch '(?m)^\s*Type: [^\r\n]*\(ID 3\)' -or
+              $Resources -notmatch '(?m)^\s*Type: [^\r\n]*\(ID 14\)') {
+            throw "Missing icon or icon group resource in $Binary"
+          }
 
       - name: Package archive (Windows)
         if: runner.os == 'Windows'
