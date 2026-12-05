@@ -74,37 +74,68 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 #[cfg(target_os = "windows")]
 fn compile_windows_icon() -> Result<(), Box<dyn std::error::Error>> {
-    use std::{env, path::PathBuf, process::Command};
+    use std::{env, path::PathBuf};
 
     println!("cargo:rerun-if-env-changed=PATH");
     let out_dir = PathBuf::from(env::var_os("OUT_DIR").ok_or("Cargo did not set OUT_DIR")?);
-    let (compiler, mut command, resource) = if cfg!(target_env = "msvc") {
+    #[cfg(target_env = "msvc")]
+    let resource = {
         let resource = out_dir.join("app.res");
-        let mut command = Command::new("llvm-rc");
-        // app.rc contains a single ICON declaration and needs no C preprocessing.
-        command
-            .args(["/no-preprocess", "/FO"])
-            .arg(&resource)
-            .arg("app.rc");
-        ("llvm-rc", command, resource)
-    } else {
-        // GNU linkers require a COFF object instead of a .res file.
-        let resource = out_dir.join("app-icon.obj");
-        let mut command = Command::new("windres");
-        command
-            .args(["--output-format=coff", "--input", "app.rc", "--output"])
-            .arg(&resource);
-        ("windres", command, resource)
+        compile_msvc_icon(&resource)?;
+        resource
     };
 
-    let status = command
+    #[cfg(not(target_env = "msvc"))]
+    let resource = {
+        use std::process::Command;
+
+        // GNU linkers require a COFF object instead of a .res file.
+        let resource = out_dir.join("app-icon.obj");
+        let status = Command::new("windres")
+            .args(["--output-format=coff", "--input", "app.rc", "--output"])
+            .arg(&resource)
+            .current_dir("resources")
+            .status()
+            .map_err(|error| format!("Could not run windres. Check PATH: {error}"))?;
+        if !status.success() {
+            return Err(format!("windres failed to compile resources/app.rc: {status}").into());
+        }
+        resource
+    };
+
+    println!("cargo:rustc-link-arg-bin=zest={}", resource.display());
+    Ok(())
+}
+
+#[cfg(all(target_os = "windows", target_env = "msvc"))]
+fn compile_msvc_icon(resource: &std::path::Path) -> Result<(), Box<dyn std::error::Error>> {
+    use std::{io::ErrorKind, process::Command};
+
+    let (compiler, status) = match Command::new("llvm-rc")
+        .args(["/no-preprocess", "/FO"])
+        .arg(resource)
+        .arg("app.rc")
         .current_dir("resources")
         .status()
-        .map_err(|error| format!("Could not run {compiler}. Check PATH: {error}"))?;
+    {
+        Ok(status) => ("llvm-rc", status),
+        Err(error) if error.kind() == ErrorKind::NotFound => {
+            let rc = embed_resource::find_windows_sdk_tool("rc.exe")
+                .ok_or("Could not find llvm-rc on PATH or rc.exe in the Windows SDK")?;
+            let status = Command::new(rc)
+                .arg("/FO")
+                .arg(resource)
+                .arg("app.rc")
+                .current_dir("resources")
+                .status()
+                .map_err(|error| format!("Could not run Windows SDK rc.exe: {error}"))?;
+            ("rc.exe", status)
+        }
+        Err(error) => return Err(format!("Could not run llvm-rc: {error}").into()),
+    };
     if !status.success() {
         return Err(format!("{compiler} failed to compile resources/app.rc: {status}").into());
     }
 
-    println!("cargo:rustc-link-arg-bin=zest={}", resource.display());
     Ok(())
 }

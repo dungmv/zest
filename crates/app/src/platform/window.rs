@@ -4,7 +4,7 @@ use gpui_kit::{px, size, App, TitlebarOptions, WindowBounds, WindowOptions};
 
 pub fn default_window_options(cx: &mut App) -> WindowOptions {
     let mut options = WindowOptions {
-        window_bounds: Some(WindowBounds::centered(size(px(1240.), px(820.)), cx)),
+        window_bounds: Some(WindowBounds::centered(None, size(px(1240.), px(820.)), cx)),
         app_owns_titlebar_drag: true,
         ..Default::default()
     };
