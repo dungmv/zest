@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Zest is a local-first desktop API client for sending requests, running tests, and tracking YAML collections in Git.">
+  <meta name="description" content="Zest is a lightweight native API client. Save requests as local YAML, sync collections through Git, and create requests with the Zest skill for AI agents.">
   <meta name="theme-color" content="#f8f8fc">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Zest — Local-first API client">
-  <meta property="og:description" content="Send requests, test APIs, and version collections alongside your code.">
+  <meta property="og:title" content="Zest — Lightweight native API client">
+  <meta property="og:description" content="A native API client built with Rust and GPUI. Local YAML workspaces, built-in Git sync, and a skill for AI-assisted request authoring.">
   <meta property="og:locale" content="en_US">
-  <title>Zest — Local-first API client</title>
+  <title>Zest — Lightweight native API client</title>
   <link rel="icon" type="image/png" href="assets/zest-icon.png">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -22,8 +22,10 @@
         <span>Zest</span>
       </a>
       <nav class="site-nav" aria-label="Main navigation">
+        <a href="#performance">Performance</a>
+        <a href="#workspace">Local + Git</a>
+        <a href="#ai-skill">AI Skill</a>
         <a href="#features">Features</a>
-        <a href="#workspace">Workspace</a>
         <a href="#download">Download</a>
       </nav>
       <div class="header-actions">
@@ -41,14 +43,14 @@
       <div class="container">
         <div class="hero-content">
           <div>
-            <p class="eyebrow"><span class="brand-mark" aria-hidden="true"></span> Local-first API client</p>
-            <h1 id="hero-title">Send requests.<br><span>Commit collections.</span></h1>
+            <p class="eyebrow"><span class="brand-mark" aria-hidden="true"></span> Native desktop API client</p>
+            <h1 id="hero-title">Lightweight by design.<br><span>Local by default.</span></h1>
           </div>
           <div class="hero-aside">
-            <p>Zest is a desktop app for sending and testing API requests. Save collections as YAML so you can review and version them alongside your code.</p>
+            <p>Built with Rust and the GPU-accelerated GPUI framework, Zest runs as a native desktop app. Requests live in local YAML files, and built-in Git tools sync collections with your team.</p>
             <div class="actions">
               <a class="button button-primary" href="#download">Download Zest</a>
-              <a class="button button-outline" href="https://github.com/dungmv/zest">View source</a>
+              <a class="button button-outline" href="#ai-skill">Install the AI skill</a>
             </div>
             <p class="platforms">macOS <span aria-hidden="true">/</span> Windows <span aria-hidden="true">/</span> Linux</p>
           </div>
@@ -63,11 +65,133 @@
       </div>
     </section>
 
+    <section class="section performance" id="performance" aria-labelledby="performance-title" aria-describedby="performance-note">
+      <div class="container">
+        <div class="section-heading">
+          <h2 id="performance-title">Zest vs. Postman</h2>
+          <p>Compare desktop app memory, installed size, and cold startup.</p>
+        </div>
+        <ul class="comparison-legend">
+          <li class="comparison-zest">Zest</li>
+          <li class="comparison-postman">Postman</li>
+        </ul>
+        <div class="comparison-grid">
+          <div class="comparison-chart" style="--zest-share: 3.3333%">
+            <h3><span class="comparison-ratio">30×</span> lower idle RAM use</h3>
+            <dl>
+              <div class="comparison-zest">
+                <dt>Zest</dt>
+                <dd class="comparison-track" aria-hidden="true"></dd>
+                <dd>35–50&nbsp;MB</dd>
+              </div>
+              <div class="comparison-postman">
+                <dt>Postman</dt>
+                <dd class="comparison-track" aria-hidden="true"></dd>
+                <dd>800&nbsp;MB – 1.5&nbsp;GB+</dd>
+              </div>
+            </dl>
+          </div>
+          <div class="comparison-chart" style="--zest-share: 6.2500%">
+            <h3><span class="comparison-ratio">16×</span> smaller installed size</h3>
+            <dl>
+              <div class="comparison-zest">
+                <dt>Zest</dt>
+                <dd class="comparison-track" aria-hidden="true"></dd>
+                <dd>35–50&nbsp;MB</dd>
+              </div>
+              <div class="comparison-postman">
+                <dt>Postman</dt>
+                <dd class="comparison-track" aria-hidden="true"></dd>
+                <dd>500–800+&nbsp;MB</dd>
+              </div>
+            </dl>
+          </div>
+          <div class="comparison-chart" style="--zest-share: 2.5000%">
+            <h3><span class="comparison-ratio">40×</span> faster cold startup</h3>
+            <dl>
+              <div class="comparison-zest">
+                <dt>Zest</dt>
+                <dd class="comparison-track" aria-hidden="true"></dd>
+                <dd>&lt;0.2&nbsp;s</dd>
+              </div>
+              <div class="comparison-postman">
+                <dt>Postman</dt>
+                <dd class="comparison-track" aria-hidden="true"></dd>
+                <dd>4–8+&nbsp;s</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+        <p class="comparison-note" id="performance-note">Ratios and bar lengths use the upper figures shown for the estimates. Actual results vary by hardware, app version, and workspace.</p>
+      </div>
+    </section>
+
+    <section class="section workspace" id="workspace" aria-labelledby="workspace-title">
+      <div class="container workspace-grid">
+        <div class="workspace-copy">
+          <h2 id="workspace-title">Local YAML.<br><span>Built-in Git sync.</span></h2>
+          <p>Zest saves each request as a plain-text YAML file in a workspace folder on your machine. Keep the folder in your project repo or give it a Git repo of its own.</p>
+          <p>From Source Control in Zest, review diffs, stage and commit changes, then push or pull through your Git remote.</p>
+          <p class="secrets"><span class="brand-mark" aria-hidden="true"></span><span>Secret values stay in <code>.local/secrets/</code>, which Git ignores by default.</span></p>
+        </div>
+        <div class="file-panel">
+          <div class="file-bar"><span>api-workspace/</span><span>main</span></div>
+          <div class="file-content">
+            <ul class="file-tree" aria-label="Example workspace file tree">
+              <li>workspace.yaml</li>
+              <li><span class="folder">environments/</span>
+                <ul><li>staging.yaml</li></ul>
+              </li>
+              <li><span class="folder">collections/</span>
+                <ul>
+                  <li><span class="folder">users/</span>
+                    <ul><li class="selected-file">list-users.yaml</li></ul>
+                  </li>
+                </ul>
+              </li>
+              <li><span class="folder">.local/</span>
+                <ul><li>secrets/</li></ul>
+              </li>
+            </ul>
+            <div class="file-example">
+              <p>list-users.yaml</p>
+              <pre><code><span>name:</span> List Users
+<span>method:</span> GET
+<span>url:</span> '{{base_url}}/v1/users'</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="ai-skill" aria-labelledby="skill-title">
+      <div class="container skill-grid">
+        <div class="skill-copy">
+          <h2 id="skill-title">Create Zest requests with your AI agent.</h2>
+          <p>The <code>zest</code> skill gives your agent the native YAML schema for HTTP, GraphQL, gRPC, WebSocket, and SSE. The agent can turn API docs or a cURL command into request files you can open in Zest.</p>
+          <a class="skill-link" href="https://github.com/dungmv/zest/tree/main/skills/zest">View the skill on GitHub <span aria-hidden="true">↗</span></a>
+        </div>
+        <ol class="skill-steps">
+          <li>
+            <h3>Install the skill</h3>
+            <p>From the project where your agent works, run this command and select your agent when prompted.</p>
+            <pre><code>npx skills add dungmv/zest --skill zest</code></pre>
+          </li>
+          <li>
+            <h3>Ask for a request</h3>
+            <p>Point your agent at the workspace folder containing <code>workspace.yaml</code> and give it an instruction like this.</p>
+            <blockquote>Use the <code>zest</code> skill to create <code>GET /v1/users</code> in the Users collection. Reuse <code>base_url</code> and write the request to <code>collections/users/list-users.yaml</code>.</blockquote>
+            <p>Open the workspace in Zest, select an environment that defines <code>base_url</code>, and review the request before sending it.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
     <section class="section" id="features" aria-labelledby="features-title">
       <div class="container">
         <div class="section-heading">
           <h2 id="features-title">From the first request<br>to the full test suite.</h2>
-          <p>Explore endpoints, inspect responses, and rerun collections in one native app built with Rust and GPUI.</p>
+          <p>Explore endpoints, inspect responses, and rerun collections across environments.</p>
         </div>
         <div class="feature-grid">
           <article class="feature">
@@ -88,39 +212,6 @@
             <h3>Bring your collections</h3>
             <p>Import OpenAPI 3.0/3.1 specs, Postman collections, or cURL commands. Switch environments to reuse requests locally and in staging.</p>
           </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section workspace" id="workspace" aria-labelledby="workspace-title">
-      <div class="container workspace-grid">
-        <div class="workspace-copy">
-          <h2 id="workspace-title">Your workspace <span>is a folder.</span></h2>
-          <p>Save each request as a YAML file. Review diffs, switch branches, and commit collections in Zest, then sync them through Git alongside your code.</p>
-          <p class="secrets"><span class="brand-mark" aria-hidden="true"></span><span>Secret values stay in <code>.local/secrets/</code>, which Git ignores by default.</span></p>
-        </div>
-        <div class="file-panel">
-          <div class="file-bar"><span>api-workspace/</span><span>main</span></div>
-          <div class="file-content">
-            <ul class="file-tree" aria-label="Example workspace file tree">
-              <li>workspace.yaml</li>
-              <li><span class="folder">environments/</span>
-                <ul><li>staging.yaml</li></ul>
-              </li>
-              <li><span class="folder">collections/</span>
-                <ul><li class="selected-file">list-users.yaml</li></ul>
-              </li>
-              <li><span class="folder">.local/</span>
-                <ul><li>secrets/</li></ul>
-              </li>
-            </ul>
-            <div class="file-example">
-              <p>list-users.yaml</p>
-              <pre><code><span>name:</span> List users
-<span>method:</span> GET
-<span>url:</span> "{{baseUrl}}/users"</code></pre>
-            </div>
-          </div>
         </div>
       </div>
     </section>

@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Zest là ứng dụng desktop để gửi, kiểm thử API và quản lý collection bằng tệp YAML ngay trong Git.">
+  <meta name="description" content="Zest là API client native gọn nhẹ. Lưu request bằng YAML trên máy, đồng bộ collection qua Git và tạo request với skill cho AI agent.">
   <meta name="theme-color" content="#f8f8fc">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Zest — API client local-first">
-  <meta property="og:description" content="Gửi request, kiểm thử API và phiên bản hóa collection cùng mã nguồn.">
+  <meta property="og:title" content="Zest — API client native gọn nhẹ">
+  <meta property="og:description" content="API client native viết bằng Rust và GPUI. Lưu workspace bằng YAML, đồng bộ qua Git và tạo request với AI agent.">
   <meta property="og:locale" content="vi_VN">
-  <title>Zest — API client local-first</title>
+  <title>Zest — API client native gọn nhẹ</title>
   <link rel="icon" type="image/png" href="../assets/zest-icon.png">
   <link rel="stylesheet" href="../styles.css">
 </head>
@@ -22,8 +22,10 @@
         <span>Zest</span>
       </a>
       <nav class="site-nav" aria-label="Điều hướng chính">
+        <a href="#performance">Hiệu năng</a>
+        <a href="#workspace">Local + Git</a>
+        <a href="#ai-skill">Skill cho AI</a>
         <a href="#tinh-nang">Tính năng</a>
-        <a href="#workspace">Workspace</a>
         <a href="#tai-ve">Tải về</a>
       </nav>
       <div class="header-actions">
@@ -41,14 +43,14 @@
       <div class="container">
         <div class="hero-content">
           <div>
-            <p class="eyebrow"><span class="brand-mark" aria-hidden="true"></span> API client local-first</p>
-            <h1 id="hero-title">Gửi request.<br><span>Commit collection.</span></h1>
+            <p class="eyebrow"><span class="brand-mark" aria-hidden="true"></span> API client native cho desktop</p>
+            <h1 id="hero-title">App native, chạy nhẹ.<br><span>Lưu ngay trên máy.</span></h1>
           </div>
           <div class="hero-aside">
-            <p>Zest là ứng dụng desktop để gọi và kiểm thử API. Lưu collection dưới dạng YAML để review và quản lý phiên bản cùng mã nguồn.</p>
+            <p>Zest chạy native trên desktop, viết bằng Rust với giao diện GPUI tăng tốc bằng GPU. Request được lưu thành tệp YAML trên máy, còn collection có thể đồng bộ qua Git ngay trong app.</p>
             <div class="actions">
               <a class="button button-primary" href="#tai-ve">Tải Zest</a>
-              <a class="button button-outline" href="https://github.com/dungmv/zest">Xem mã nguồn</a>
+              <a class="button button-outline" href="#ai-skill">Cài skill cho AI</a>
             </div>
             <p class="platforms">macOS <span aria-hidden="true">/</span> Windows <span aria-hidden="true">/</span> Linux</p>
           </div>
@@ -63,11 +65,133 @@
       </div>
     </section>
 
+    <section class="section performance" id="performance" aria-labelledby="performance-title" aria-describedby="performance-note">
+      <div class="container">
+        <div class="section-heading">
+          <h2 id="performance-title">Zest so với Postman</h2>
+          <p>So sánh RAM, dung lượng cài đặt và thời gian khởi động nguội của hai ứng dụng desktop.</p>
+        </div>
+        <ul class="comparison-legend">
+          <li class="comparison-zest">Zest</li>
+          <li class="comparison-postman">Postman</li>
+        </ul>
+        <div class="comparison-grid">
+          <div class="comparison-chart" style="--zest-share: 3.3333%">
+            <h3><span class="comparison-ratio">30×</span> ít RAM hơn khi nhàn rỗi</h3>
+            <dl>
+              <div class="comparison-zest">
+                <dt>Zest</dt>
+                <dd class="comparison-track" aria-hidden="true"></dd>
+                <dd>35–50&nbsp;MB</dd>
+              </div>
+              <div class="comparison-postman">
+                <dt>Postman</dt>
+                <dd class="comparison-track" aria-hidden="true"></dd>
+                <dd>800&nbsp;MB – 1,5&nbsp;GB+</dd>
+              </div>
+            </dl>
+          </div>
+          <div class="comparison-chart" style="--zest-share: 6.2500%">
+            <h3><span class="comparison-ratio">16×</span> dung lượng cài đặt nhỏ hơn</h3>
+            <dl>
+              <div class="comparison-zest">
+                <dt>Zest</dt>
+                <dd class="comparison-track" aria-hidden="true"></dd>
+                <dd>35–50&nbsp;MB</dd>
+              </div>
+              <div class="comparison-postman">
+                <dt>Postman</dt>
+                <dd class="comparison-track" aria-hidden="true"></dd>
+                <dd>500–800+&nbsp;MB</dd>
+              </div>
+            </dl>
+          </div>
+          <div class="comparison-chart" style="--zest-share: 2.5000%">
+            <h3><span class="comparison-ratio">40×</span> khởi động nguội nhanh hơn</h3>
+            <dl>
+              <div class="comparison-zest">
+                <dt>Zest</dt>
+                <dd class="comparison-track" aria-hidden="true"></dd>
+                <dd>&lt;0,2 giây</dd>
+              </div>
+              <div class="comparison-postman">
+                <dt>Postman</dt>
+                <dd class="comparison-track" aria-hidden="true"></dd>
+                <dd>4–8+ giây</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+        <p class="comparison-note" id="performance-note">Tỷ lệ và độ dài thanh được tính từ mốc trên của các số liệu ước tính. Kết quả thực tế tùy phần cứng, phiên bản ứng dụng và workspace.</p>
+      </div>
+    </section>
+
+    <section class="section workspace" id="workspace" aria-labelledby="workspace-title">
+      <div class="container workspace-grid">
+        <div class="workspace-copy">
+          <h2 id="workspace-title">YAML lưu trên máy.<br><span>Đồng bộ qua Git.</span></h2>
+          <p>Zest lưu mỗi request thành một tệp YAML trong thư mục workspace trên máy. Bạn có thể đặt thư mục này cùng repo mã nguồn hoặc quản lý nó bằng một repo Git riêng.</p>
+          <p>Trong mục Source Control của Zest, bạn có thể xem diff, stage và commit thay đổi, rồi push hoặc pull qua Git remote.</p>
+          <p class="secrets"><span class="brand-mark" aria-hidden="true"></span><span>Giá trị biến bí mật nằm trong <code>.local/secrets/</code> và được loại khỏi Git theo cấu hình mặc định.</span></p>
+        </div>
+        <div class="file-panel">
+          <div class="file-bar"><span>api-workspace/</span><span>main</span></div>
+          <div class="file-content">
+            <ul class="file-tree" aria-label="Cấu trúc thư mục ví dụ">
+              <li>workspace.yaml</li>
+              <li><span class="folder">environments/</span>
+                <ul><li>staging.yaml</li></ul>
+              </li>
+              <li><span class="folder">collections/</span>
+                <ul>
+                  <li><span class="folder">users/</span>
+                    <ul><li class="selected-file">list-users.yaml</li></ul>
+                  </li>
+                </ul>
+              </li>
+              <li><span class="folder">.local/</span>
+                <ul><li>secrets/</li></ul>
+              </li>
+            </ul>
+            <div class="file-example">
+              <p>list-users.yaml</p>
+              <pre><code><span>name:</span> List Users
+<span>method:</span> GET
+<span>url:</span> '{{base_url}}/v1/users'</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="ai-skill" aria-labelledby="skill-title">
+      <div class="container skill-grid">
+        <div class="skill-copy">
+          <h2 id="skill-title">Tạo request Zest bằng AI agent.</h2>
+          <p>Skill <code>zest</code> cung cấp cho agent định dạng YAML của Zest cho HTTP, GraphQL, gRPC, WebSocket và SSE. Agent có thể dựa vào tài liệu API hoặc lệnh cURL để tạo tệp request mở được trong Zest.</p>
+          <a class="skill-link" href="https://github.com/dungmv/zest/tree/main/skills/zest">Xem skill trên GitHub <span aria-hidden="true">↗</span></a>
+        </div>
+        <ol class="skill-steps">
+          <li>
+            <h3>Cài skill</h3>
+            <p>Chạy lệnh này trong thư mục dự án nơi agent làm việc, rồi chọn agent bạn dùng khi được hỏi.</p>
+            <pre><code>npx skills add dungmv/zest --skill zest</code></pre>
+          </li>
+          <li>
+            <h3>Yêu cầu agent tạo request</h3>
+            <p>Chỉ cho agent thư mục workspace chứa <code>workspace.yaml</code>, rồi đưa yêu cầu cụ thể như ví dụ sau.</p>
+            <blockquote>Dùng skill <code>zest</code> để tạo <code>GET /v1/users</code> trong collection Users. Dùng lại biến <code>base_url</code> và lưu request vào <code>collections/users/list-users.yaml</code>.</blockquote>
+            <p>Mở workspace trong Zest, chọn môi trường có biến <code>base_url</code> và kiểm tra request trước khi gửi.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
     <section class="section" id="tinh-nang" aria-labelledby="features-title">
       <div class="container">
         <div class="section-heading">
           <h2 id="features-title">Từ request đầu tiên<br>đến cả bộ kiểm thử.</h2>
-          <p>Khám phá endpoint, kiểm tra phản hồi và chạy lại collection trong cùng một ứng dụng native viết bằng Rust và GPUI.</p>
+          <p>Khám phá endpoint, kiểm tra phản hồi và chạy lại collection trên các môi trường khác nhau.</p>
         </div>
         <div class="feature-grid">
           <article class="feature">
@@ -88,39 +212,6 @@
             <h3>Dùng lại collection sẵn có</h3>
             <p>Nhập OpenAPI 3.0/3.1, Postman Collection hoặc lệnh cURL. Đổi môi trường để chạy cùng một request trên local và staging.</p>
           </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section workspace" id="workspace" aria-labelledby="workspace-title">
-      <div class="container workspace-grid">
-        <div class="workspace-copy">
-          <h2 id="workspace-title">Workspace của bạn <span>là một thư mục.</span></h2>
-          <p>Lưu mỗi request thành một tệp YAML. Xem diff, chuyển nhánh và commit collection ngay trong Zest, rồi đồng bộ qua Git như với mã nguồn.</p>
-          <p class="secrets"><span class="brand-mark" aria-hidden="true"></span><span>Giá trị biến bí mật nằm trong <code>.local/secrets/</code> và được loại khỏi Git theo cấu hình mặc định.</span></p>
-        </div>
-        <div class="file-panel">
-          <div class="file-bar"><span>api-workspace/</span><span>main</span></div>
-          <div class="file-content">
-            <ul class="file-tree" aria-label="Cấu trúc thư mục ví dụ">
-              <li>workspace.yaml</li>
-              <li><span class="folder">environments/</span>
-                <ul><li>staging.yaml</li></ul>
-              </li>
-              <li><span class="folder">collections/</span>
-                <ul><li class="selected-file">list-users.yaml</li></ul>
-              </li>
-              <li><span class="folder">.local/</span>
-                <ul><li>secrets/</li></ul>
-              </li>
-            </ul>
-            <div class="file-example">
-              <p>list-users.yaml</p>
-              <pre><code><span>name:</span> List users
-<span>method:</span> GET
-<span>url:</span> "{{baseUrl}}/users"</code></pre>
-            </div>
-          </div>
         </div>
       </div>
     </section>
