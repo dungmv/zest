@@ -120,16 +120,15 @@ To prevent noisy diffs and merge conflicts when working in teams:
 
 Because Zest stores everything as clean, deterministic YAML files on disk, you can use AI coding assistants (such as Antigravity, Claude Code, Cursor, or Codex) to scaffold entire workspaces, collections, folders, environments, and multi-protocol requests directly in your repository.
 
-This repository includes an agent skill at [`skills/zest/SKILL.md`](skills/zest/SKILL.md) containing the exact YAML schemas, slugification rules, `#[serde(deny_unknown_fields)]` constraints, and end-to-end examples for **HTTP**, **WebSocket**, **gRPC**, **GraphQL**, and **SSE**.
+Install the [Zest agent skill](skills/zest/SKILL.md) from the project where you want to author requests.
 
-### How to Use
+```bash
+npx skills add dungmv/zest --skill zest
+```
 
-1. **Reference the skill in your AI tool:**
-   - Copy or symlink `skills/zest` into your agent's skills directory (e.g. `.agents/skills/zest` or `~/.claude/skills/zest`), or point your AI assistant directly to [`skills/zest/SKILL.md`](skills/zest/SKILL.md).
-2. **Ask your AI assistant to generate what you need:**
-   - *"Read `skills/zest/SKILL.md` and create a Zest workspace in `./api-workspace` with `local` and `staging` environments plus an `auth` collection."*
-   - *"Using `skills/zest/SKILL.md`, generate Zest requests for our gRPC `Greeter` service, GraphQL queries, and SSE streaming endpoints."*
-3. **Open the workspace in Zest:** Any generated or updated YAML files are picked up immediately on disk.
+Ask your agent to use the Zest skill. For example, “Create a Zest GET request for `/v1/users` in the Users collection. Use our existing `base_url` and bearer-token variables.” The skill includes the native YAML schema and examples for HTTP, WebSocket, gRPC, GraphQL, and SSE.
+
+For manual installation, copy the entire `skills/zest` folder into your agent's skills directory, such as `.agents/skills/zest` for Codex or `.claude/skills/zest` for Claude Code. Open the target workspace in Zest to review the generated requests.
 
 ---
 
