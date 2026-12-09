@@ -78,31 +78,44 @@ pub(crate) fn workspace_folder_name(path: &Path) -> &str {
         .unwrap_or("Workspace")
 }
 
-pub(crate) fn startup_workspace(settings: &AppSettings) -> PathBuf {
-    let path = settings
+pub(crate) fn startup_workspace(settings: &AppSettings) -> (PathBuf, bool) {
+    if let Some(path) = settings
         .current_workspace
         .as_deref()
         .map(PathBuf::from)
         .filter(|path| path.exists())
-        .unwrap_or_else(|| {
-            dirs::document_dir()
-                .map(|dir| dir.join("zest"))
-                .or_else(|| dirs::home_dir().map(|home| home.join("Documents").join("zest")))
-                .unwrap_or_else(|| PathBuf::from("./zest"))
-        });
-    path.canonicalize().unwrap_or(path)
+    {
+        return (path.canonicalize().unwrap_or(path), true);
+    }
+    let path = dirs::document_dir()
+        .map(|dir| dir.join("zest"))
+        .or_else(|| dirs::home_dir().map(|home| home.join("Documents").join("zest")))
+        .unwrap_or_else(|| PathBuf::from("./zest"));
+    (path.canonicalize().unwrap_or(path), false)
+}
+
+pub(crate) enum WorkspaceOpenMode {
+    Open,
+    Recent,
+    New(String),
 }
 
 pub(crate) fn prepare_workspace(
     path: PathBuf,
-    new_name: Option<String>,
+    mode: WorkspaceOpenMode,
 ) -> anyhow::Result<(PathBuf, Arc<dyn WorkspaceStore>)> {
     let path = path.canonicalize().unwrap_or(path);
     let store = Arc::new(FsWorkspaceStore::new(&path));
-    if let Some(name) = new_name {
-        store.init_workspace(&name)?;
-    } else if !path.join("workspace.yaml").exists() {
-        store.init_workspace(workspace_folder_name(&path))?;
+    let metadata = path.join("workspace.yaml");
+    match mode {
+        WorkspaceOpenMode::Recent if !metadata.is_file() => {
+            anyhow::bail!("Workspace no longer exists at {}", path.display());
+        }
+        WorkspaceOpenMode::New(name) => store.init_workspace(&name)?,
+        WorkspaceOpenMode::Open if !metadata.exists() => {
+            store.init_workspace(workspace_folder_name(&path))?;
+        }
+        _ => {}
     }
     Ok((path, store))
 }

@@ -25,6 +25,7 @@ pub enum WorkspaceSettingTarget {
 pub enum ModalKind {
     Environment,
     CommandPalette,
+    RecentWorkspaces,
     Settings,
     WorkspaceSetting,
     Import,
@@ -138,7 +139,10 @@ impl ModalState {
                 self.export_modal.target_folder_name = None;
             }
             ModalKind::OpenGitWorkspace => self.open_git_workspace = OpenGitWorkspaceUi::default(),
-            ModalKind::CommandPalette | ModalKind::Settings | ModalKind::About => {}
+            ModalKind::CommandPalette
+            | ModalKind::RecentWorkspaces
+            | ModalKind::Settings
+            | ModalKind::About => {}
         }
     }
 

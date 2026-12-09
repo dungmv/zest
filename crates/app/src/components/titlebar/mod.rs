@@ -66,7 +66,6 @@ impl RenderOnce for AppTitleBar {
         let is_linux = cfg!(target_os = "linux");
         let is_macos = cfg!(target_os = "macos");
         let t = theme();
-        let ws = self.workspace_state.read(cx);
         let env_read = self.env_state.read(cx);
         let sidebar_visible = self.sidebar_state.read(cx).sidebar_visible;
 
@@ -220,7 +219,7 @@ impl RenderOnce for AppTitleBar {
                     })
             })
             // Settings dropdown menu button
-            .child(menus::render_settings_menu(&ws_clone, &modal_clone, ws));
+            .child(menus::render_settings_menu(&ws_clone, &modal_clone));
 
         let drag_region = div()
             .flex_1()

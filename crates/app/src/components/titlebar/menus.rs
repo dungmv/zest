@@ -9,17 +9,13 @@ use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
 use gpui_kit::component::Icon;
 use gpui_kit::{div, px, Anchor, Entity, IntoElement, ParentElement, Styled};
 
-/// Settings gear button with dropdown menu containing app settings,
-/// workspace actions, and recent workspaces.
+/// Settings gear button with app settings and workspace actions.
 pub(super) fn render_settings_menu(
     ws_state: &Entity<WorkspaceState>,
     modal_state: &Entity<ModalState>,
-    ws: &WorkspaceState,
 ) -> impl IntoElement {
     let ws_s = ws_state.clone();
     let modal_s = modal_state.clone();
-    let recent = ws.recent_workspaces.clone();
-    let ws_path = ws.workspace_path.clone();
 
     Button::new("btn-settings")
         .ghost()
@@ -34,13 +30,13 @@ pub(super) fn render_settings_menu(
             let modal_open_git = modal_s.clone();
             let modal_settings = modal_s.clone();
             let ws_folder = ws_s.clone();
-            let ws_clean = ws_s.clone();
+            let modal_recent = modal_s.clone();
             let modal_import = modal_s.clone();
             let modal_export = modal_s.clone();
             let modal_about = modal_s.clone();
             let modal_updates = modal_s.clone();
 
-            let mut m = menu
+            let menu = menu
                 .item(
                     PopupMenuItem::new("Settings...")
                         .icon(IconName::Settings)
@@ -88,15 +84,6 @@ pub(super) fn render_settings_menu(
                         .on_click(move |_, _, cx| {
                             ws_folder.update(cx, |state, cx| {
                                 state.open_workspace_folder(cx);
-                            });
-                        }),
-                )
-                .item(
-                    PopupMenuItem::new("Clear Recents")
-                        .icon(IconName::Trash)
-                        .on_click(move |_, _, cx| {
-                            ws_clean.update(cx, |state, cx| {
-                                state.clean_history(cx);
                             });
                         }),
                 )
@@ -153,55 +140,35 @@ pub(super) fn render_settings_menu(
                         }),
                 )
                 .item(
-                    PopupMenuItem::new("New Workspace...")
-                        .icon(IconName::FolderPlus)
+                    PopupMenuItem::new("Open Recent…")
+                        .icon(IconName::Clock)
                         .on_click(move |_, _, cx| {
-                            let ws_new = ws_new.clone();
-                            cx.spawn(async move |cx| {
-                                if let Some(folder) =
-                                    rfd::AsyncFileDialog::new().pick_folder().await
-                                {
-                                    let folder = folder.path().to_path_buf();
-                                    let name = folder
-                                        .file_name()
-                                        .and_then(|n| n.to_str())
-                                        .unwrap_or("Workspace")
-                                        .to_string();
-                                    ws_new.update(cx, |state, cx| {
-                                        state.new_workspace(folder, &name, cx);
-                                    });
-                                }
-                            })
-                            .detach();
+                            modal_recent.update(cx, |state, cx| {
+                                state.open(ModalKind::RecentWorkspaces, None, cx);
+                            });
                         }),
                 );
-
-            if !recent.is_empty() {
-                m = m.separator();
-                for r_path_str in &recent {
-                    let r_path = std::path::PathBuf::from(r_path_str);
-                    let display_name = r_path
-                        .file_name()
-                        .and_then(|n| n.to_str())
-                        .unwrap_or(r_path_str.as_str())
-                        .to_string();
-                    let ws_r = ws_s.clone();
-                    let is_curr = r_path == ws_path;
-                    let r_path_clone = r_path.clone();
-
-                    m = m.item(
-                        PopupMenuItem::new(format!("{} ({})", display_name, r_path_str))
-                            .checked(is_curr)
-                            .on_click(move |_, _, cx| {
-                                ws_r.update(cx, |state, cx| {
-                                    state.open_workspace(r_path_clone.clone(), cx);
+            menu.item(
+                PopupMenuItem::new("New Workspace...")
+                    .icon(IconName::FolderPlus)
+                    .on_click(move |_, _, cx| {
+                        let ws_new = ws_new.clone();
+                        cx.spawn(async move |cx| {
+                            if let Some(folder) = rfd::AsyncFileDialog::new().pick_folder().await {
+                                let folder = folder.path().to_path_buf();
+                                let name = folder
+                                    .file_name()
+                                    .and_then(|n| n.to_str())
+                                    .unwrap_or("Workspace")
+                                    .to_string();
+                                ws_new.update(cx, |state, cx| {
+                                    state.new_workspace(folder, &name, cx);
                                 });
-                            }),
-                    );
-                }
-            }
-
-            m
+                            }
+                        })
+                        .detach();
+                    }),
+            )
         })
 }
 

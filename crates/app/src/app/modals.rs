@@ -97,6 +97,13 @@ pub fn attach_modal_overlays(root: Div, entities: ModalOverlayEntities, cx: &mut
             )
             .into_any_element(),
         ),
+        Some(ModalKind::RecentWorkspaces) => root.child(
+            RecentWorkspaces::new(
+                entities.workspace_state.clone(),
+                entities.modal_state.clone(),
+            )
+            .into_any_element(),
+        ),
         None => root,
     }
 }

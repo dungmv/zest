@@ -4,7 +4,7 @@
 mod cookies;
 
 use super::WorkspaceEvent;
-use crate::services::workspace_io;
+use crate::services::workspace_io::{self, WorkspaceOpenMode};
 use crate::settings::AppSettings;
 use gpui_kit::{Context, Task};
 use std::path::PathBuf;
@@ -25,11 +25,11 @@ pub struct WorkspaceState {
 }
 
 impl WorkspaceState {
-    pub fn new(settings: AppSettings) -> Self {
-        let ws_dir = workspace_io::startup_workspace(&settings);
+    pub fn new(settings: AppSettings, cx: &mut Context<Self>) -> Self {
+        let (ws_dir, restored) = workspace_io::startup_workspace(&settings);
         let store = Arc::new(FsWorkspaceStore::new(&ws_dir));
 
-        Self {
+        let mut state = Self {
             store,
             workspace_path: ws_dir,
             workspace_meta: WorkspaceMeta {
@@ -40,7 +40,12 @@ impl WorkspaceState {
             recent_workspaces: settings.recent_workspaces,
             executor: Arc::new(ReqwestExecutor::new()),
             cookies: Vec::new(),
+        };
+        // Restoring the session must respect entries removed from Recents.
+        if !restored {
+            state.persist_recent_workspace(cx);
         }
+        state
     }
 
     #[cfg(test)]
@@ -99,21 +104,36 @@ impl WorkspaceState {
     }
 
     pub fn open_workspace(&mut self, path: PathBuf, cx: &mut Context<Self>) {
-        self.prepare_workspace(path, None, cx);
+        self.prepare_workspace(path, WorkspaceOpenMode::Open, cx);
+    }
+
+    pub fn open_recent_workspace(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+        if path != self.workspace_path {
+            self.prepare_workspace(path, WorkspaceOpenMode::Recent, cx);
+        }
     }
 
     pub fn new_workspace(&mut self, path: PathBuf, name: &str, cx: &mut Context<Self>) {
-        self.prepare_workspace(path, Some(name.to_string()), cx);
+        self.prepare_workspace(path, WorkspaceOpenMode::New(name.to_string()), cx);
     }
 
-    fn prepare_workspace(&mut self, path: PathBuf, name: Option<String>, cx: &mut Context<Self>) {
+    fn prepare_workspace(
+        &mut self,
+        path: PathBuf,
+        mode: WorkspaceOpenMode,
+        cx: &mut Context<Self>,
+    ) {
+        let from_recents = matches!(mode, WorkspaceOpenMode::Recent);
         self.open_task = Some(cx.spawn(async move |this, cx| {
             let result = cx
                 .background_executor()
-                .spawn(async move { workspace_io::prepare_workspace(path, name) })
+                .spawn(async move { workspace_io::prepare_workspace(path, mode) })
                 .await;
             let _ = this.update(cx, |state, cx| match result {
-                Ok((path, store)) => state.request_workspace_switch(path, store, cx),
+                Ok((path, store)) if !from_recents || path != state.workspace_path => {
+                    state.request_workspace_switch(path, store, cx);
+                }
+                Ok(_) => {}
                 Err(error) => {
                     crate::notify::error("Could Not Open Workspace", error.to_string(), cx)
                 }
@@ -200,15 +220,9 @@ impl WorkspaceState {
             .detach();
     }
 
-    pub(crate) fn persist_recent_workspace(&mut self, cx: &mut Context<Self>) {
+    fn persist_recent_workspace(&mut self, cx: &mut Context<Self>) {
         let path = self.workspace_path.to_string_lossy().into_owned();
-        if let Some(index) = self
-            .recent_workspaces
-            .iter()
-            .position(|recent| recent == &path)
-        {
-            self.recent_workspaces.remove(index);
-        }
+        self.recent_workspaces.retain(|recent| recent != &path);
         self.recent_workspaces.insert(0, path.clone());
         self.recent_workspaces.truncate(10);
         crate::settings::save_settings_change(cx, move |settings| {
@@ -216,9 +230,14 @@ impl WorkspaceState {
         });
     }
 
-    pub fn clean_history(&mut self, cx: &mut Context<Self>) {
-        self.recent_workspaces.clear();
-        crate::settings::save_settings_change(cx, |settings| settings.recent_workspaces.clear());
+    pub fn remove_recent_workspace(&mut self, path: String, cx: &mut Context<Self>) {
+        self.recent_workspaces.retain(|recent| recent != &path);
+        crate::settings::save_settings_change(cx, move |settings| {
+            let normalized = AppSettings::normalize_path(&path);
+            settings.recent_workspaces.retain(|recent| {
+                recent != &path && AppSettings::normalize_path(recent) != normalized
+            });
+        });
         cx.notify();
     }
 }

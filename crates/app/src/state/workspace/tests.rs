@@ -1,6 +1,21 @@
 use super::*;
 
 #[test]
+fn opening_a_stale_recent_workspace_does_not_initialize_it() {
+    let temp = tempfile::tempdir().unwrap();
+    let missing = temp.path().join("moved");
+    assert!(workspace_io::prepare_workspace(missing.clone(), WorkspaceOpenMode::Recent).is_err());
+    assert!(!missing.exists());
+
+    let empty = temp.path().join("empty");
+    std::fs::create_dir(&empty).unwrap();
+    assert!(workspace_io::prepare_workspace(empty.clone(), WorkspaceOpenMode::Recent).is_err());
+    assert!(!empty.join("workspace.yaml").exists());
+    assert!(workspace_io::prepare_workspace(empty.clone(), WorkspaceOpenMode::Open).is_ok());
+    assert!(workspace_io::prepare_workspace(empty, WorkspaceOpenMode::Recent).is_ok());
+}
+
+#[test]
 fn test_workspace_cookie_jar_persistence_and_removal() {
     let temp_dir = std::env::temp_dir().join(format!(
         "zest-test-cookies-{}",
