@@ -107,15 +107,42 @@ jobs:
             throw "Missing icon or icon group resource in $Binary"
           }
 
-      - name: Package archive (Windows)
+      - name: Set up Inno Setup (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $Tag = "${{ github.ref_name }}"
-          $ArchiveName = "zest-${Tag}-${{ matrix.platform_suffix }}.zip"
-          Compress-Archive -Path "target/${{ matrix.target }}/release/${{ matrix.binary_name }}" -DestinationPath $ArchiveName
+          $InnoVersion = '6.7.2'
+          $InnoSha256 = '9f27f8386e554eb093336a1ca5c2dcacb7dbf04ab020889491d7ac53c38a12ff'
+          $InnoRelease = $InnoVersion.Replace('.', '_')
+          $Bootstrap = Join-Path $env:RUNNER_TEMP "innosetup-$InnoVersion.exe"
+          $InnoDir = Join-Path $env:RUNNER_TEMP 'inno-setup'
+          Invoke-WebRequest -Uri "https://github.com/jrsoftware/issrc/releases/download/is-$InnoRelease/innosetup-$InnoVersion.exe" -OutFile $Bootstrap
+          if ((Get-FileHash -LiteralPath $Bootstrap -Algorithm SHA256).Hash -ne $InnoSha256) {
+            throw 'Inno Setup download failed SHA-256 verification'
+          }
+          $Install = Start-Process -FilePath $Bootstrap -ArgumentList "/PORTABLE=1 /CURRENTUSER /SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$InnoDir`"" -WindowStyle Hidden -Wait -PassThru
+          if ($Install.ExitCode -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $InnoDir 'ISCC.exe') -PathType Leaf)) {
+            throw "Inno Setup installation failed with exit code $($Install.ExitCode)"
+          }
+
+      - name: Package portable ZIP and installer (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          $Binary = (Resolve-Path -LiteralPath 'target/${{ matrix.target }}/release/${{ matrix.binary_name }}').Path
+          $PackageName = "zest-$env:RELEASE_TAG-${{ matrix.platform_suffix }}"
+          $Version = $env:RELEASE_TAG.TrimStart('v', 'V')
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Move-Item -Path $ArchiveName -Destination dist/
+          $Dist = (Resolve-Path -LiteralPath dist).Path
+          Compress-Archive -LiteralPath $Binary -DestinationPath (Join-Path $Dist "$PackageName.zip")
+
+          $Compiler = Join-Path $env:RUNNER_TEMP 'inno-setup/ISCC.exe'
+          & $Compiler "/DZestBinary=$Binary" "/DZestVersion=$Version" "/O$Dist" "/F$PackageName-setup" 'packaging/windows/zest.iss'
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $Dist "$PackageName-setup.exe") -PathType Leaf)) {
+            throw "Failed to build the Zest installer (ISCC exit code $LASTEXITCODE)"
+          }
 
       - name: Package archive (macOS)
         if: runner.os == 'macOS'
