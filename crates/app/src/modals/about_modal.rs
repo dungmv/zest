@@ -279,7 +279,7 @@ pub fn render_update_section(
                     )
                     .into_any_element()
             }
-            UpdateStatus::Checking => div()
+            UpdateStatus::Checking(_) => div()
                 .w_full()
                 .flex()
                 .items_center()
@@ -374,9 +374,7 @@ pub fn render_update_section(
                             .px(px(10.))
                             .py(px(3.))
                             .h(px(24.))
-                            .on_click(move |_, _, _| {
-                                open_browser_url(&url);
-                            })
+                            .on_click(move |_, _, cx| cx.open_url(&url))
                             .child(Icon::new(IconName::Globe).size(px(12.)))
                             .child(
                                 div()
@@ -407,7 +405,10 @@ pub fn render_update_section(
                             )
                             .child(div().text_xs().text_color(t.status_5xx).child(
                                 if err_msg.len() > 30 {
-                                    format!("Check failed: {}...", &err_msg[..27])
+                                    format!(
+                                        "Check failed: {}...",
+                                        &err_msg[..err_msg.floor_char_boundary(27)]
+                                    )
                                 } else {
                                     format!("Check failed: {}", err_msg)
                                 },
@@ -456,16 +457,4 @@ pub fn render_info_row(
                 .text_color(val_color)
                 .child(value.to_string()),
         )
-}
-
-/// Opens `url` in the system browser (per-OS shell-out).
-fn open_browser_url(url: &str) {
-    #[cfg(target_os = "windows")]
-    let _ = std::process::Command::new("rundll32")
-        .args(["url.dll,FileProtocolHandler", url])
-        .spawn();
-    #[cfg(target_os = "macos")]
-    let _ = std::process::Command::new("open").arg(url).spawn();
-    #[cfg(target_os = "linux")]
-    let _ = std::process::Command::new("xdg-open").arg(url).spawn();
 }

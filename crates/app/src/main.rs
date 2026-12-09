@@ -124,7 +124,8 @@ fn main() {
             KeyBinding::new("escape", DismissModal, None),
         ]);
 
-        open_main_window(&active_modal, cx);
+        let modal = open_main_window(&active_modal, cx);
+        services::UpdateService::new(modal).check_on_startup(cx);
 
         let active_modal_menu = active_modal.clone();
         platform::init_app_menu(

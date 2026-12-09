@@ -1,3 +1,4 @@
+use crate::services::UpdateService;
 use crate::state::{
     EnvironmentState, ModalKind, ModalPayload, ModalState, WorkspaceSettingTarget, WorkspaceState,
 };
@@ -37,6 +38,7 @@ pub(super) fn render_settings_menu(
             let modal_import = modal_s.clone();
             let modal_export = modal_s.clone();
             let modal_about = modal_s.clone();
+            let modal_updates = modal_s.clone();
 
             let mut m = menu
                 .item(
@@ -55,6 +57,13 @@ pub(super) fn render_settings_menu(
                             modal_about.update(cx, |state, cx| {
                                 state.open(ModalKind::About, None, cx);
                             });
+                        }),
+                )
+                .item(
+                    PopupMenuItem::new("Check for Updates")
+                        .icon(IconName::CloudDownload)
+                        .on_click(move |_, _, cx| {
+                            UpdateService::new(modal_updates.clone()).check_from_titlebar(cx);
                         }),
                 )
                 .separator()
