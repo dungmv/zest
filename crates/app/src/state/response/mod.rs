@@ -7,6 +7,7 @@ use zest_core::cache::ResponseCache;
 use zest_core::models::HttpResponseRecord;
 
 mod console;
+mod html_preview;
 mod realtime;
 mod view;
 
@@ -17,6 +18,7 @@ pub use crate::components::response_inspector::format::{
 };
 use crate::components::response_inspector::view::ResponseView;
 use console::ResponseConsole;
+use html_preview::HtmlPreview;
 use realtime::RealtimeResponseState;
 #[cfg(test)]
 use zest_core::models::{ConsoleLogEntry, ConsoleLogLevel, TestResult};
@@ -32,6 +34,7 @@ pub struct ResponseState {
     console: ResponseConsole,
     realtime: RealtimeResponseState,
     sidecar_load: Option<Task<()>>,
+    html_preview: HtmlPreview,
 }
 
 impl ResponseState {
@@ -44,6 +47,7 @@ impl ResponseState {
             console: ResponseConsole::default(),
             realtime: RealtimeResponseState::new(),
             sidecar_load: None,
+            html_preview: HtmlPreview::default(),
         }
     }
 
@@ -130,6 +134,7 @@ impl ResponseState {
 
     pub fn start_sending_internal(&mut self, req_id: Option<&str>) {
         self.sidecar_load = None;
+        self.html_preview = HtmlPreview::default();
         if let Some(id) = req_id {
             self.cache.remove(&id.to_string());
         }

@@ -18,6 +18,15 @@ rfd = "0.15"
 lsp-types = { version = "0.97.0", features = ["proposed"] }
 quick-xml = "0.41"
 dirs = "6.0"
+anyrender = "0.16"
+anyrender_vello_cpu = "0.20"
+# Keep the Blitz crates on the same revision for Parley 0.14 and ICU4X 2.4.
+blitz-dom = { git = "https://github.com/DioxusLabs/blitz.git", rev = "32ce1ae930e87a045c46328914cf6c6ec2404196", default-features = false, features = ["system-fonts"] }
+blitz-html = { git = "https://github.com/DioxusLabs/blitz.git", rev = "32ce1ae930e87a045c46328914cf6c6ec2404196", default-features = false }
+blitz-paint = { git = "https://github.com/DioxusLabs/blitz.git", rev = "32ce1ae930e87a045c46328914cf6c6ec2404196", default-features = false }
+blitz-traits = { git = "https://github.com/DioxusLabs/blitz.git", rev = "32ce1ae930e87a045c46328914cf6c6ec2404196" }
+peniko = "0.6"
+png = "0.18"
 
 [dev-dependencies]
 tempfile = "3.10"

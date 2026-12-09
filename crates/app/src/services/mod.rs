@@ -1,6 +1,7 @@
 pub(crate) mod collection_io;
 pub mod git_service;
 pub mod grpc_engine;
+pub(crate) mod html_preview;
 pub mod http_engine;
 pub mod openapi_export;
 pub mod pipeline;

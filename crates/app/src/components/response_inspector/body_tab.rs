@@ -57,7 +57,8 @@ pub(super) fn render_body_tab(
         .as_ref()
         .and_then(|f| f.preview_kind)
         .or_else(|| c_resp.preview_kind());
-    let is_preview_mode = matches!(view_mode, ResponseViewMode::Preview) && preview_kind.is_some();
+    let can_preview = preview_kind.is_some() || resp_s.can_preview_html();
+    let is_preview_mode = view_mode == ResponseViewMode::Preview && can_preview;
     let is_raster_image = matches!(
         preview_kind,
         Some(ResponsePreviewKind::Image(fmt)) if fmt.is_raster()
@@ -87,7 +88,7 @@ pub(super) fn render_body_tab(
             active_id,
             current_resp: c_resp.clone(),
             view_mode,
-            preview_kind,
+            can_preview,
             is_preview_mode,
             is_viewing_example,
             is_raster_image,
@@ -378,6 +379,9 @@ fn render_body_content(
         return div().flex_1().size_full().overflow_hidden().child(
             preview_image::render_image_preview(&ri.response_state, c_resp, fmt, cx),
         );
+    }
+    if is_preview_mode {
+        return super::preview_html::render_html_preview(&ri.response_state, cx);
     }
 
     if is_large_payload {

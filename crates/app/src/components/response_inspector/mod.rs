@@ -6,6 +6,7 @@ pub(crate) mod format;
 mod headers_tab;
 pub mod json_highlight;
 mod messages_tab;
+mod preview_html;
 mod preview_image;
 mod request_sent_tab;
 mod status_pill;

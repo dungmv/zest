@@ -9,6 +9,7 @@ impl ResponseState {
     }
 
     pub(crate) fn reconcile_view_mode_for_response(&mut self) {
+        self.html_preview = Default::default();
         self.view.reconcile_view_mode_for_response();
     }
 

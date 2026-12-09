@@ -11,14 +11,14 @@ use gpui_kit::{
     StatefulInteractiveElement as _, Styled,
 };
 use std::sync::Arc;
-use zest_core::models::{HttpResponseRecord, ResponsePreviewKind};
+use zest_core::models::HttpResponseRecord;
 use zest_core::storage::models::{RequestExampleFile, RequestKvItem};
 
 pub(super) struct BodyToolbarProps {
     pub active_id: Option<String>,
     pub current_resp: Arc<HttpResponseRecord>,
     pub view_mode: ResponseViewMode,
-    pub preview_kind: Option<ResponsePreviewKind>,
+    pub can_preview: bool,
     pub is_preview_mode: bool,
     pub is_viewing_example: bool,
     pub is_raster_image: bool,
@@ -109,7 +109,7 @@ pub(super) fn render_body_toolbar(ri: &ResponseInspector, props: BodyToolbarProp
                     rs.clone(),
                     t,
                 ))
-                .when(props.preview_kind.is_some(), |this| {
+                .when(props.can_preview, |this| {
                     this.child(view_mode_pill(
                         "btn-view-preview",
                         "Preview",

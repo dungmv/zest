@@ -51,3 +51,52 @@ fn test_image_response_auto_switches_to_preview_and_falls_back_on_json() {
         None
     );
 }
+
+#[gpui_kit::test]
+fn html_preview_is_lazy_and_cleared_on_response_change(cx: &mut gpui_kit::TestAppContext) {
+    use crate::services::html_preview::HtmlPreviewViewport;
+    use gpui_kit::AppContext as _;
+    use gpui_kit::{px, size};
+    use std::time::Duration;
+
+    let viewport = HtmlPreviewViewport::new(size(px(920.), px(650.)), 1.0).unwrap();
+    let resized = HtmlPreviewViewport::new(size(px(1340.), px(770.)), 1.0).unwrap();
+    let html = Arc::new(HttpResponseRecord {
+        headers: vec![("Content-Type".into(), "Text/HTML; charset=utf-8".into())],
+        body: b"<!doctype html><h1>502 Bad Gateway</h1>".to_vec(),
+        ..Default::default()
+    });
+    let state = cx.new(|_| ResponseState::new());
+    state.update(cx, |state, cx| {
+        state.set_response(Some(html.clone()), cx);
+        assert!(state.can_preview_html());
+        assert_eq!(state.view.mode, ResponseViewMode::Pretty);
+        state.set_html_preview_viewport(viewport, cx);
+        assert!(state.html_preview().is_none());
+        state.set_view_mode(ResponseViewMode::Preview, cx);
+        state.set_html_preview_viewport(viewport, cx);
+    });
+    cx.run_until_parked();
+    state.update(cx, |state, cx| {
+        let rendered = state.html_preview().unwrap().as_ref().unwrap();
+        assert_eq!((rendered.width, rendered.height), (920, 650));
+        state.set_html_preview_viewport(resized, cx);
+    });
+    cx.run_until_parked();
+    cx.executor().advance_clock(Duration::from_millis(100));
+    cx.run_until_parked();
+    state.update(cx, |state, cx| {
+        let rendered = state.html_preview().unwrap().as_ref().unwrap();
+        assert_eq!((rendered.width, rendered.height), (1340, 770));
+        state.set_response(Some(html), cx);
+        state.set_view_mode(ResponseViewMode::Preview, cx);
+        state.set_html_preview_viewport(viewport, cx);
+        state.set_response(None, cx);
+    });
+    cx.run_until_parked();
+    state.read_with(cx, |state, _| {
+        assert!(!state.can_preview_html());
+        assert_eq!(state.view.mode, ResponseViewMode::Pretty);
+        assert!(state.html_preview().is_none());
+    });
+}
