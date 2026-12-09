@@ -11,8 +11,8 @@ use gpui_kit::component::Disableable as _;
 use gpui_kit::component::{Icon, Sizable as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, App, AppContext as _, Entity, InteractiveElement as _, IntoElement, ParentElement,
-    Pixels, RenderOnce, SharedString, StatefulInteractiveElement as _, Styled, Subscription,
+    div, px, App, AppContext as _, Div, Entity, InteractiveElement as _, IntoElement,
+    ParentElement, RenderOnce, SharedString, StatefulInteractiveElement as _, Styled, Subscription,
     Window,
 };
 use std::rc::Rc;
@@ -28,8 +28,15 @@ pub struct KvReadonlyRow {
     pub source_detail: String,
 }
 
-/// Standard width for the Key column in key-value tables (160px).
-pub const KEY_COLUMN_WIDTH: Pixels = px(160.);
+pub(crate) fn key_column() -> Div {
+    div().flex_1().min_w(px(0.))
+}
+
+pub(crate) fn value_column() -> Div {
+    let mut column = key_column();
+    column.style().flex_grow = Some(3. / 2.);
+    column
+}
 
 pub type KvUpdateCallback = Rc<dyn Fn(usize, String, String, bool, &mut Window, &mut App)>;
 
@@ -278,29 +285,25 @@ impl RenderOnce for KvTable {
                             .checked(row.enabled)
                             .disabled(true),
                     )
-                    .child(div().w(KEY_COLUMN_WIDTH).child(render_disabled_env_input(
+                    .child(key_column().child(render_disabled_env_input(
                         format!("{row_id}-k"),
                         &row.key,
                         self.env_state.as_ref(),
                         self.modal_state.as_ref(),
                         cx,
                     )))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w(px(0.))
-                            .child(render_disabled_env_input(
-                                format!("{row_id}-v"),
-                                &row.value,
-                                self.env_state.as_ref(),
-                                self.modal_state.as_ref(),
-                                cx,
-                            )),
-                    )
+                    .child(value_column().child(render_disabled_env_input(
+                        format!("{row_id}-v"),
+                        &row.value,
+                        self.env_state.as_ref(),
+                        self.modal_state.as_ref(),
+                        cx,
+                    )))
                     .child(
                         div()
                             .w(px(24.))
                             .h(px(24.))
+                            .flex_shrink_0()
                             .flex()
                             .items_center()
                             .justify_center()
@@ -442,7 +445,7 @@ impl RenderOnce for KvTable {
                                     })
                             })
                             // Key Column
-                            .child(div().w(KEY_COLUMN_WIDTH).child(render_env_input(
+                            .child(key_column().child(render_env_input(
                                 format!("{}-key", row_prefix),
                                 &key_input,
                                 self.env_state.as_ref(),
@@ -452,7 +455,7 @@ impl RenderOnce for KvTable {
                                 on_update_k_render,
                             )))
                             // Value Column
-                            .child(div().flex_1().child(render_env_input(
+                            .child(value_column().child(render_env_input(
                                 format!("{}-val", row_prefix),
                                 &val_input,
                                 self.env_state.as_ref(),
@@ -468,6 +471,7 @@ impl RenderOnce for KvTable {
                                 div()
                                     .id(gpui_kit::SharedString::from(format!("{}-del", row_prefix)))
                                     .size(px(24.))
+                                    .flex_shrink_0()
                                     .rounded(px(4.))
                                     .flex()
                                     .items_center()
@@ -519,11 +523,6 @@ impl RenderOnce for KvTable {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn test_kv_table_key_column_width() {
-        assert_eq!(KEY_COLUMN_WIDTH, px(160.));
-    }
 
     #[test]
     fn test_kv_table_row_removal_model_indices() {

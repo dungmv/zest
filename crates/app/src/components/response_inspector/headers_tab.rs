@@ -1,4 +1,5 @@
 use super::ResponseInspector;
+use crate::components::kv_table::{key_column, value_column};
 use crate::theme::theme;
 use gpui_kit::assets::IconName;
 use gpui_kit::component::scroll::ScrollableElement as _;
@@ -69,10 +70,8 @@ pub(super) fn render_headers_tab(
                     .text_xs()
                     .font_family(".SystemMonoFont")
                     .child(
-                        div()
+                        key_column()
                             .id(format!("hdr-key-{}", idx))
-                            .w(px(180.))
-                            .flex_shrink_0()
                             .truncate()
                             .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                             .text_color(t.accent_text)
@@ -83,10 +82,8 @@ pub(super) fn render_headers_tab(
                             .child(k.clone()),
                     )
                     .child(
-                        div()
+                        value_column()
                             .id(format!("hdr-val-{}", idx))
-                            .flex_1()
-                            .min_w(px(0.))
                             .truncate()
                             .text_color(t.text_primary)
                             .tooltip(move |window, cx| {

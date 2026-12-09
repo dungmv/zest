@@ -1,5 +1,6 @@
 use super::file_picker::render_file_picker;
 use crate::components::env_input::render_env_input;
+use crate::components::kv_table::{key_column, value_column};
 use crate::state::{EnvironmentState, ModalState};
 use crate::theme::theme;
 use gpui_kit::assets::IconName;
@@ -101,7 +102,7 @@ pub(super) fn render_multipart_row(
         // Key
         .child({
             let handles = handles.clone();
-            div().w(px(160.)).flex_shrink_0().child(render_env_input(
+            key_column().child(render_env_input(
                 format!("{}-key", mp_prefix),
                 &key_input,
                 ctx.env_state,
@@ -163,9 +164,9 @@ pub(super) fn render_multipart_row(
                     ))
                 })
         })
-        // Value or Path (Single consolidated element fitting flex_1)
+        // Value or file path
         .child({
-            div().flex_1().min_w(px(0.)).child(if is_file {
+            value_column().child(if is_file {
                 render_file_picker(&handles, idx, &file_path).into_any_element()
             } else {
                 let handles = handles.clone();
@@ -189,6 +190,7 @@ pub(super) fn render_multipart_row(
             div()
                 .id(gpui_kit::SharedString::from(format!("del-mp-row-{}", idx)))
                 .size(px(24.))
+                .flex_shrink_0()
                 .rounded(px(4.))
                 .flex()
                 .items_center()
