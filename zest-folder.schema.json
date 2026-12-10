@@ -1,0 +1,159 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://zest.local/schemas/zest-folder.schema.json",
+  "title": "Zest Folder YAML",
+  "description": "Schema for Zest collection folder metadata files (_folder.yaml / FolderFile).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Display name of the folder."
+    },
+    "order": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Ordered list of child item filenames/slugs in this folder."
+    },
+    "headers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/KeyValuePair"
+      },
+      "default": [],
+      "description": "Folder-level headers inherited by child requests and subfolders."
+    },
+    "auth": {
+      "$ref": "#/definitions/Auth",
+      "default": {
+        "type": "inherit"
+      },
+      "description": "Folder-level authentication inherited by child requests and subfolders."
+    }
+  },
+  "definitions": {
+    "KeyValuePair": {
+      "type": "object",
+      "additionalProperties": false,
+      "anyOf": [
+        { "required": ["name"] },
+        { "required": ["key"] }
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Header name."
+        },
+        "key": {
+          "type": "string",
+          "description": "Alias for 'name'."
+        },
+        "value": {
+          "type": "string",
+          "default": "",
+          "description": "Header value."
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether this header is included when sending child requests."
+        },
+        "description": {
+          "type": ["string", "null"],
+          "description": "Optional human-readable description."
+        }
+      }
+    },
+    "Auth": {
+      "type": "object",
+      "oneOf": [
+        {
+          "title": "Inherit",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "const": "inherit",
+              "description": "Inherit authentication from parent folder or workspace."
+            }
+          }
+        },
+        {
+          "title": "None",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "const": "none",
+              "description": "No authentication."
+            }
+          }
+        },
+        {
+          "title": "Bearer Token",
+          "additionalProperties": false,
+          "required": ["type", "token"],
+          "properties": {
+            "type": {
+              "const": "bearer",
+              "description": "Bearer token authentication."
+            },
+            "token": {
+              "type": "string",
+              "description": "Bearer token value (quote if starting with {{)."
+            }
+          }
+        },
+        {
+          "title": "Basic Auth",
+          "additionalProperties": false,
+          "required": ["type", "username", "password"],
+          "properties": {
+            "type": {
+              "const": "basic",
+              "description": "HTTP Basic authentication."
+            },
+            "username": {
+              "type": "string",
+              "description": "Username."
+            },
+            "password": {
+              "type": "string",
+              "description": "Password."
+            }
+          }
+        },
+        {
+          "title": "API Key",
+          "additionalProperties": false,
+          "required": ["type", "key", "value"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["apikey", "api_key"],
+              "description": "API Key authentication."
+            },
+            "key": {
+              "type": "string",
+              "description": "Header or query parameter key name (e.g. X-API-Key)."
+            },
+            "value": {
+              "type": "string",
+              "description": "API key value."
+            },
+            "add_to": {
+              "type": "string",
+              "enum": ["header", "query"],
+              "default": "header",
+              "description": "Where to place the API key."
+            }
+          }
+        }
+      ]
+    }
+  }
+}
