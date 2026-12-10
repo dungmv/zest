@@ -192,7 +192,7 @@ jobs:
           iconutil -c icns "$ICONSET_DIR" -o "$CONTENTS/Resources/AppIcon.icns"
           rm -rf "$ICONSET_DIR"
 
-      - name: Sign, notarize and package release (macOS)
+      - name: Sign and notarize DMG (macOS)
         if: runner.os == 'macOS'
         shell: bash
         env:
@@ -250,8 +250,7 @@ jobs:
           mkdir -p dist "$work_dir/dmg"
           ditto "$app" "$work_dir/dmg/$app"
           ln -s /Applications "$work_dir/dmg/Applications"
-          artifact="dist/zest-$RELEASE_TAG-$PLATFORM_SUFFIX"
-          dmg="$artifact.dmg"
+          dmg="dist/zest-$RELEASE_TAG-$PLATFORM_SUFFIX.dmg"
           # Leave room for filesystem metadata beyond the apparent size of the app.
           image_kib="$(du -skA "$work_dir/dmg" | cut -f1)"
           hdiutil create -volname Zest -srcfolder "$work_dir/dmg" \
@@ -269,14 +268,9 @@ jobs:
             exit 1
           fi
 
-          # Apple issues tickets for both the signed disk image and the app inside it.
           xcrun stapler staple "$dmg"
           xcrun stapler validate "$dmg"
           codesign --verify --verbose=2 "$dmg"
-          xcrun stapler staple "$app"
-          xcrun stapler validate "$app"
-          codesign --verify --deep --strict --verbose=2 "$app"
-          ditto -c -k --keepParent "$app" "$artifact.zip"
 
       - name: Package archive (Linux)
         if: runner.os == 'Linux'
