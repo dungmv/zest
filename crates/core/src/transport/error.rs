@@ -11,6 +11,8 @@ pub enum RequestError {
     Network(String),
     #[error("Invalid URL: {0}")]
     InvalidUrl(String),
+    #[error("Unresolved URL variables: {0}")]
+    UnresolvedUrlVariables(String),
     #[error("Invalid Header: {0}")]
     InvalidHeader(String),
     #[error("Timeout after {0} seconds")]

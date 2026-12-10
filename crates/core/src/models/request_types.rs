@@ -120,7 +120,7 @@ impl WsMessageFormat {
 }
 
 /// gRPC-specific request payload, present only when `protocol == Grpc`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GrpcPayload {
     /// Optional path to a `.proto` file. When `None` and `use_reflection` is
@@ -139,6 +139,18 @@ pub struct GrpcPayload {
     /// JSON object; the editor content is verbatim (not parsed at rest).
     #[serde(default)]
     pub message_json: String,
+}
+
+impl Default for GrpcPayload {
+    fn default() -> Self {
+        Self {
+            proto_path: None,
+            use_reflection: true,
+            service: String::new(),
+            method: String::new(),
+            message_json: String::new(),
+        }
+    }
 }
 
 /// GraphQL-specific request payload, present only when `protocol == GraphQL`.

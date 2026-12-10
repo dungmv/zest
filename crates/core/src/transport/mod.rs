@@ -21,7 +21,9 @@ pub use frame::{append_realtime_frame, FrameDirection, FrameKind, TransportFrame
 pub use hierarchy::{
     resolve_hierarchical_headers_and_auth, resolve_inherited_headers, InheritedHeader,
 };
-pub use resolved::{build_url_with_query, parse_query_from_url, ResolvedRequest};
+pub use resolved::{
+    build_url_with_query, parse_query_from_url, resolve_request_url, ResolvedRequest,
+};
 
 #[cfg(test)]
 #[path = "resolved_tests.rs"]

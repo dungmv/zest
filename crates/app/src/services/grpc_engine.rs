@@ -4,11 +4,15 @@ use zest_core::transport::append_realtime_frame;
 
 use tokio::sync::mpsc::{self, Receiver, Sender};
 use tokio::sync::oneshot;
+use zest_core::env::VariableInterpolator;
 use zest_core::grpc::{
-    GrpcCallSummary, GrpcClient, GrpcMethodInfo, GrpcStreamEvent, GrpcUnaryResult,
+    DescriptorPool, GrpcCallSummary, GrpcClient, GrpcError, GrpcMethodInfo, GrpcStreamEvent,
+    GrpcUnaryResult,
 };
-use zest_core::models::{Environment, RequestItem};
-use zest_core::transport::{FrameDirection, FrameKind, ResolvedRequest, TransportFrame};
+use zest_core::models::{Environment, GrpcPayload, RequestItem};
+use zest_core::transport::{
+    resolve_request_url, FrameDirection, FrameKind, ResolvedRequest, TransportFrame,
+};
 use zest_core::transport::{MAX_REALTIME_FRAME_BYTES, REALTIME_QUEUE_CAPACITY};
 
 use super::global_tokio_runtime;
@@ -37,11 +41,29 @@ pub struct GrpcSchemaSummary {
     pub pool: zest_core::grpc::DescriptorPool,
 }
 
-/// Dynamic gRPC invocation engine. Schema pools are cached per
-/// `(endpoint, proto_path)` so reflection only happens once per target.
+#[derive(Debug, PartialEq, Eq, Hash)]
+enum SchemaSource {
+    Reflection(String),
+    ProtoFile(String),
+}
+
+impl SchemaSource {
+    fn proto_file(payload: &GrpcPayload) -> Result<Self, String> {
+        payload
+            .proto_path
+            .as_deref()
+            .filter(|path| !path.trim().is_empty())
+            .map(|path| Self::ProtoFile(path.to_owned()))
+            .ok_or_else(|| "Select a .proto file to load the schema".to_string())
+    }
+}
+
+type SchemaCache = Mutex<HashMap<SchemaSource, DescriptorPool>>;
+
+/// Dynamic gRPC invocation engine with schema pools cached by schema source.
 pub struct GrpcEngine {
     tokio_rt: Arc<tokio::runtime::Runtime>,
-    schema_cache: Arc<Mutex<HashMap<String, zest_core::grpc::DescriptorPool>>>,
+    schema_cache: Arc<SchemaCache>,
     logs: Mutex<HashMap<String, GrpcLog>>,
 }
 
@@ -58,14 +80,6 @@ impl GrpcEngine {
             schema_cache: Arc::new(Mutex::new(HashMap::new())),
             logs: Mutex::new(HashMap::new()),
         }
-    }
-
-    fn lock_cache(
-        &self,
-    ) -> std::sync::MutexGuard<'_, HashMap<String, zest_core::grpc::DescriptorPool>> {
-        self.schema_cache
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
     fn lock_logs(&self) -> std::sync::MutexGuard<'_, HashMap<String, GrpcLog>> {
@@ -175,58 +189,28 @@ impl GrpcEngine {
                 return;
             }
 
-            // 4. Client + schema (cached per endpoint+proto path)
-            let client = match GrpcClient::connect(&resolved.url, resolved.settings.timeout_ms) {
-                Ok(c) => c,
-                Err(e) => {
+            // 4. Load the schema for this invocation's actual source.
+            // Older requests with no path used reflection even with the file flag set.
+            let proto_source = if payload.use_reflection {
+                None
+            } else {
+                SchemaSource::proto_file(&payload).ok()
+            };
+            let source = proto_source.unwrap_or_else(|| SchemaSource::Reflection(resolved.url.clone()));
+            let timeout = resolved.settings.timeout_ms;
+            let client_and_schema = async {
+                let client = connect_endpoint(&resolved.url, timeout)?;
+                let pool = load_schema(&schema_cache, source, timeout, Some(&client)).await?;
+                Ok::<_, String>((client, pool))
+            }.await;
+            let (client, pool) = match client_and_schema {
+                Ok(result) => result,
+                Err(error) => {
                     let _ = event_tx.send(SendEvent::Failed {
                         request_id: request_id.clone(),
-                        error: e.to_string(),
+                        error,
                     }).await;
                     return;
-                }
-            };
-
-            let cache_key = format!(
-                "{}|{}",
-                resolved.url,
-                payload.proto_path.clone().unwrap_or_default()
-            );
-            // Never hold the cache lock across the schema fetch await.
-            let cached = {
-                let cache = schema_cache
-                    .lock()
-                    .unwrap_or_else(|poisoned| poisoned.into_inner());
-                cache.get(&cache_key).cloned()
-            };
-            let pool = match cached {
-                Some(pool) => pool,
-                None => {
-                    let proto_path = if payload.use_reflection {
-                        None
-                    } else {
-                        payload.proto_path.as_deref().filter(|p| !p.trim().is_empty())
-                    };
-                    match zest_core::grpc::resolve_schema(proto_path, Some(client.channel())).await
-                    {
-                        Ok(pool) => {
-                            schema_cache
-                                .lock()
-                                .unwrap_or_else(|poisoned| poisoned.into_inner())
-                                .insert(cache_key, pool.clone());
-                            pool
-                        }
-                        Err(e) => {
-                            let _ = event_tx.send(SendEvent::Failed {
-                                request_id: request_id.clone(),
-                                error: format!(
-                                    "{e} — tried {} (use grpcs:// if the server requires TLS)",
-                                    resolved.url
-                                ),
-                            }).await;
-                            return;
-                        }
-                    }
                 }
             };
 
@@ -401,43 +385,78 @@ impl GrpcEngine {
     /// reports through the returned oneshot.
     pub fn fetch_schema(
         &self,
-        endpoint_url: String,
-        proto_path: Option<String>,
-        use_reflection: bool,
+        mut item: RequestItem,
+        env: Arc<Environment>,
     ) -> oneshot::Receiver<Result<GrpcSchemaSummary, String>> {
         let (tx, rx) = oneshot::channel();
-        let cache_key = format!(
-            "{}|{}",
-            endpoint_url,
-            proto_path.clone().unwrap_or_default()
-        );
-        let cached = self.lock_cache().get(&cache_key).map(summarize_pool);
-
-        if let Some(summary) = cached {
-            let _ = tx.send(Ok(summary));
-            return rx;
-        }
-
+        let cache = self.schema_cache.clone();
         self.tokio_rt.spawn(async move {
             let result = async {
-                let client =
-                    GrpcClient::connect(&endpoint_url, 30_000).map_err(|e| e.to_string())?;
-                let proto = if use_reflection {
-                    None
-                } else {
-                    proto_path.as_deref().filter(|p| !p.trim().is_empty())
+                let source = match item.grpc.as_ref() {
+                    Some(payload) if !payload.use_reflection => SchemaSource::proto_file(payload)?,
+                    _ => {
+                        let env = Some(env);
+                        let output = run_pre_request_stage(&mut item, env.as_deref(), None);
+                        let effective_env = merge_env_mutations(&env, &output.env_mutations);
+                        let interpolator = VariableInterpolator::new(effective_env.as_deref());
+                        let url = resolve_request_url(&item, &interpolator)
+                            .map_err(|err| err.to_string())?;
+                        SchemaSource::Reflection(url)
+                    }
                 };
-                let pool = zest_core::grpc::resolve_schema(proto, Some(client.channel()))
-                    .await
-                    .map_err(|e| e.to_string())?;
-                let summary = summarize_pool(&pool);
-                Ok::<GrpcSchemaSummary, String>(summary)
+                let pool = load_schema(&cache, source, item.settings.timeout_ms, None).await?;
+                Ok(summarize_pool(&pool))
             }
             .await;
             let _ = tx.send(result);
         });
         rx
     }
+}
+
+fn connect_endpoint(url: &str, timeout_ms: u64) -> Result<GrpcClient, String> {
+    GrpcClient::connect(url, timeout_ms).map_err(|err| match err {
+        GrpcError::InvalidEndpoint(_) => "Invalid gRPC endpoint URI".into(),
+        err => err.to_string(),
+    })
+}
+
+async fn load_schema(
+    cache: &SchemaCache,
+    source: SchemaSource,
+    timeout_ms: u64,
+    client: Option<&GrpcClient>,
+) -> Result<DescriptorPool, String> {
+    // Explicitly fetching a local file reloads it after edits on disk.
+    if client.is_some() || matches!(&source, SchemaSource::Reflection(_)) {
+        let cached = cache
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .get(&source)
+            .cloned();
+        if let Some(pool) = cached {
+            return Ok(pool);
+        }
+    }
+
+    let pool = match &source {
+        SchemaSource::Reflection(url) => match client {
+            Some(client) => client.reflection_pool().await,
+            None => connect_endpoint(url, timeout_ms)?.reflection_pool().await,
+        },
+        SchemaSource::ProtoFile(path) => {
+            let path = path.clone();
+            tokio::task::spawn_blocking(move || zest_core::grpc::load_schema_from_proto_path(&path))
+                .await
+                .map_err(|err| err.to_string())?
+        }
+    }
+    .map_err(|err| err.to_string())?;
+    cache
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .insert(source, pool.clone());
+    Ok(pool)
 }
 
 fn summarize_pool(pool: &zest_core::grpc::DescriptorPool) -> GrpcSchemaSummary {

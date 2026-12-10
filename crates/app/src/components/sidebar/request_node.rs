@@ -201,6 +201,7 @@ pub fn render_request_inner_pill(
         })
         .context_menu({
             let ws_menu = ctx.entities.ws.clone();
+            let env_menu = ctx.entities.env.clone();
             let per_menu = ctx.entities.persistence.clone();
             let sb_menu = ctx.entities.sidebar.clone();
             let git_menu = ctx.entities.git.clone();
@@ -218,6 +219,7 @@ pub fn render_request_inner_pill(
                     is_pinned,
                     is_dirty_git,
                     &ws_menu,
+                    &env_menu,
                     &per_menu,
                     &sb_menu,
                     &git_menu,
@@ -259,6 +261,7 @@ fn build_request_context_menu(
     is_pinned: bool,
     is_dirty_git: bool,
     ws: &Entity<CollectionState>,
+    env: &Entity<crate::state::EnvironmentState>,
     per: &Entity<PersistenceState>,
     sb: &Entity<SidebarState>,
     git: &Entity<GitState>,
@@ -278,6 +281,7 @@ fn build_request_context_menu(
     }
 
     let ws_curl = ws.clone();
+    let env_curl = env.clone();
     let r_id_curl = req_id.to_string();
 
     let ws_p = ws.clone();
@@ -307,8 +311,15 @@ fn build_request_context_menu(
                             ws_curl.read(cx).resolve_request_hierarchy(&r_clone);
                         r_clone.headers = resolved_h;
                         r_clone.auth = resolved_a;
-                        let curl = zest_core::curl::request_to_curl(&r_clone, None);
-                        cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(curl));
+                        let env = env_curl.read(cx).effective_environment();
+                        match zest_core::curl::request_to_curl_with_resolved_url(&r_clone, &env) {
+                            Ok(curl) => {
+                                cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(curl))
+                            }
+                            Err(err) => {
+                                crate::notify::error("Could Not Copy as cURL", err.to_string(), cx)
+                            }
+                        }
                     }
                 }),
         )

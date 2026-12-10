@@ -1,6 +1,7 @@
 use super::error::RequestError;
+use crate::env::VariableInterpolator;
 use crate::models::{
-    Auth, Environment, HttpMethod, KeyValuePair, MultipartItem, RequestBody, RequestItem,
+    Auth, Environment, HttpMethod, KeyValuePair, MultipartItem, Protocol, RequestBody, RequestItem,
     RequestSentInfo, RequestSettings,
 };
 
@@ -62,6 +63,72 @@ pub fn build_url_with_query(base_url: &str, params: &[KeyValuePair]) -> String {
     }
 }
 
+/// Prepare the URL used by request execution, reflection and command export.
+pub fn resolve_request_url(
+    item: &RequestItem,
+    interpolator: &VariableInterpolator<'_>,
+) -> Result<String, RequestError> {
+    let resolve = |template: &str| {
+        let result = interpolator.interpolate(template);
+        if result.unresolved_variables.is_empty() {
+            Ok(result.text)
+        } else {
+            Err(RequestError::UnresolvedUrlVariables(
+                result.unresolved_variables.join(", "),
+            ))
+        }
+    };
+
+    // Split authored query syntax before interpolation so a variable value
+    // containing '&' or '+' stays part of one parameter.
+    let (base, raw_params) = parse_query_from_url(item.url.trim());
+    let (mut url, embedded_params) = parse_query_from_url(&resolve(&base)?);
+    let has_scheme = [
+        "http://", "https://", "ws://", "wss://", "grpc://", "grpcs://",
+    ]
+    .iter()
+    .any(|scheme| url.starts_with(scheme));
+    if !has_scheme {
+        url.insert_str(0, "http://");
+    }
+    if item.protocol == Protocol::WebSocket
+        && !url.starts_with("ws://")
+        && !url.starts_with("wss://")
+    {
+        return Err(RequestError::InvalidUrl(
+            "WebSocket URLs must start with ws:// or wss://".into(),
+        ));
+    }
+
+    let is_enabled = |param: &KeyValuePair| param.enabled && !param.key.trim().is_empty();
+    let mut query = Vec::new();
+    if item.params.iter().any(is_enabled) {
+        for param in item.params.iter().filter(|param| is_enabled(param)) {
+            query.push((resolve(&param.key)?, resolve(&param.value)?));
+        }
+    } else {
+        for param in embedded_params
+            .into_iter()
+            .chain(raw_params)
+            .filter(is_enabled)
+        {
+            query.push((resolve(&param.key)?, resolve(&param.value)?));
+        }
+    }
+    if let Auth::ApiKey { key, value, add_to } = &item.auth {
+        if add_to.is_query() && !key.trim().is_empty() {
+            query.push((resolve(key)?, resolve(value)?));
+        }
+    }
+    for (index, (key, value)) in query.iter().enumerate() {
+        url.push(if index == 0 { '?' } else { '&' });
+        url.push_str(&urlencoding::encode(key));
+        url.push('=');
+        url.push_str(&urlencoding::encode(value));
+    }
+    Ok(url)
+}
+
 #[derive(Debug, Clone)]
 pub struct ResolvedRequest {
     pub request_id: String,
@@ -76,63 +143,8 @@ pub struct ResolvedRequest {
 
 impl ResolvedRequest {
     pub fn from_item(item: &RequestItem, env: Option<&Environment>) -> Result<Self, RequestError> {
-        let interpolator = crate::env::VariableInterpolator::new(env);
-        let raw_url = item.url.trim();
-        let interpolated_url = interpolator.interpolate_cow(raw_url);
-
-        // Base URL (strip any residual query string from URL if params are provided, or use parse_query_from_url)
-        let (base_interpolated, raw_url_params) = parse_query_from_url(&interpolated_url);
-        let known_scheme = [
-            "http://", "https://", "ws://", "wss://", "grpc://", "grpcs://",
-        ]
-        .iter()
-        .any(|s| base_interpolated.starts_with(s));
-        let mut full_url = if known_scheme {
-            base_interpolated
-        } else {
-            format!("http://{}", base_interpolated)
-        };
-
-        // Append query params
-        let mut enabled_params = Vec::new();
-        for p in &item.params {
-            if p.enabled && !p.key.trim().is_empty() {
-                let k = interpolator.interpolate_cow(&p.key);
-                let v = interpolator.interpolate_cow(&p.value);
-                enabled_params.push((k, v));
-            }
-        }
-
-        // If item.params had no entries, use raw_url_params from URL
-        if enabled_params.is_empty() {
-            for p in &raw_url_params {
-                if p.enabled && !p.key.trim().is_empty() {
-                    let k = interpolator.interpolate_cow(&p.key);
-                    let v = interpolator.interpolate_cow(&p.value);
-                    enabled_params.push((k, v));
-                }
-            }
-        }
-
-        // Check if auth is ApiKey in query
-        if let Auth::ApiKey { key, value, add_to } = &item.auth {
-            if add_to.is_query() && !key.trim().is_empty() {
-                let k = interpolator.interpolate_cow(key);
-                let v = interpolator.interpolate_cow(value);
-                enabled_params.push((k, v));
-            }
-        }
-
-        if !enabled_params.is_empty() {
-            let delimiter = if full_url.contains('?') { "&" } else { "?" };
-            let query_str = enabled_params
-                .into_iter()
-                .map(|(k, v)| format!("{}={}", urlencoding::encode(&k), urlencoding::encode(&v)))
-                .collect::<Vec<_>>()
-                .join("&");
-            full_url.push_str(delimiter);
-            full_url.push_str(&query_str);
-        }
+        let interpolator = VariableInterpolator::new(env);
+        let full_url = resolve_request_url(item, &interpolator)?;
 
         // Headers
         let mut headers = Vec::new();

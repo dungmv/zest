@@ -5,8 +5,8 @@ use super::folder_node::render_folder_row;
 use super::request_node::{render_request_inner_pill, render_request_row, request_row_frame};
 use super::row_layout::row_frame;
 use crate::state::{
-    CollectionState, GitState, ModalState, PersistenceState, RequestSessionState, ResponseState,
-    SidebarState,
+    CollectionState, EnvironmentState, GitState, ModalState, PersistenceState, RequestSessionState,
+    ResponseState, SidebarState,
 };
 use crate::theme::{theme, LIST_ROW_HEIGHT};
 use gpui_kit::assets::IconName;
@@ -31,6 +31,7 @@ pub struct SidebarRenameCtx<'a> {
 /// Entity handles needed by sidebar row interaction callbacks.
 pub struct SidebarEntities<'a> {
     pub ws: &'a Entity<CollectionState>,
+    pub env: &'a Entity<EnvironmentState>,
     pub persistence: &'a Entity<PersistenceState>,
     pub sidebar: &'a Entity<SidebarState>,
     pub modal: &'a Entity<ModalState>,

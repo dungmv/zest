@@ -102,3 +102,126 @@ fn test_grpc_frame_log_survives_and_caps() {
     );
     assert_eq!(engine.snapshot_last_call("r1").unwrap().duration_ms, 5);
 }
+
+fn schema_fixture(dir: &std::path::Path, package: &str) -> std::path::PathBuf {
+    let path = dir.join(format!("{package}.proto"));
+    std::fs::write(
+        &path,
+        format!(
+            r#"syntax = "proto3";
+package {package};
+message Ping {{}}
+service Health {{ rpc Check(Ping) returns (Ping); }}"#
+        ),
+    )
+    .unwrap();
+    path
+}
+
+async fn serve_schema(pool: DescriptorPool) -> std::net::SocketAddr {
+    use tonic::codegen::tokio_stream;
+    use tonic::transport::Server;
+
+    let reflection = tonic_reflection::server::Builder::configure()
+        .register_encoded_file_descriptor_set(&pool.encode_to_vec())
+        .build_v1alpha()
+        .unwrap();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let incoming = tokio_stream::wrappers::TcpListenerStream::new(listener);
+    tokio::spawn(async move {
+        Server::builder()
+            .add_service(reflection)
+            .serve_with_incoming(incoming)
+            .await
+            .unwrap();
+    });
+    address
+}
+
+#[test]
+fn fetch_schema_uses_the_resolved_endpoint_as_the_cache_key() {
+    use zest_core::models::{EnvironmentVariable, HttpMethod, Protocol};
+
+    let engine = GrpcEngine::new();
+    let dir = tempfile::tempdir().unwrap();
+    let mut item = RequestItem::new("ws", "Check Health", HttpMethod::Get, "{{endpoint}}");
+    item.protocol = Protocol::Grpc;
+    assert!(item.grpc_mut().use_reflection);
+
+    engine.tokio_rt.block_on(async {
+        for (package, service) in [("first", "first.Health"), ("second", "second.Health")] {
+            let path = schema_fixture(dir.path(), package);
+            let pool =
+                zest_core::grpc::load_schema_from_proto_path(path.to_str().unwrap()).unwrap();
+            let address = serve_schema(pool).await;
+            let mut env = Environment::new(package);
+            env.variables.push(EnvironmentVariable {
+                key: "endpoint".into(),
+                current_value: format!("grpc://{address}"),
+                ..Default::default()
+            });
+
+            let schema = engine
+                .fetch_schema(item.clone(), Arc::new(env))
+                .await
+                .unwrap()
+                .unwrap();
+            assert_eq!(schema.services[0].0, service);
+        }
+
+        let path = schema_fixture(dir.path(), "script");
+        let pool = zest_core::grpc::load_schema_from_proto_path(path.to_str().unwrap()).unwrap();
+        let address = serve_schema(pool).await;
+        let mut scripted = item.clone();
+        scripted.script = Some(zest_core::models::ScriptConfig {
+            pre_request: Some(format!(
+                "z.environment.set('endpoint', 'grpc://{address}');"
+            )),
+            post_response: None,
+        });
+        let schema = engine
+            .fetch_schema(scripted, Arc::new(Environment::new("Script")))
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(schema.services[0].0, "script.Health");
+
+        let error = engine
+            .fetch_schema(item, Arc::new(Environment::new("No endpoint")))
+            .await
+            .unwrap()
+            .unwrap_err();
+        assert_eq!(error, "Unresolved URL variables: endpoint");
+    });
+}
+
+#[test]
+fn fetch_schema_from_a_proto_does_not_resolve_the_request_url() {
+    use zest_core::models::{HttpMethod, Protocol};
+
+    let engine = GrpcEngine::new();
+    let dir = tempfile::tempdir().unwrap();
+    let path = schema_fixture(dir.path(), "local");
+    let mut item = RequestItem::new("ws", "Local", HttpMethod::Get, "{{missing_endpoint}}");
+    item.protocol = Protocol::Grpc;
+    let grpc = item.grpc_mut();
+    grpc.use_reflection = false;
+    grpc.proto_path = Some(path.to_str().unwrap().into());
+
+    let env = Arc::new(Environment::new("No endpoint"));
+    let schema = engine
+        .fetch_schema(item.clone(), env.clone())
+        .blocking_recv()
+        .unwrap()
+        .unwrap();
+    assert_eq!(schema.services[0].0, "local.Health");
+
+    item.grpc_mut().proto_path = None;
+    let error = engine
+        .fetch_schema(item, env)
+        .blocking_recv()
+        .unwrap()
+        .unwrap_err();
+    assert_eq!(error, "Select a .proto file to load the schema");
+}

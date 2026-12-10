@@ -604,6 +604,26 @@ pub fn handle_environment_event(
         }
     }
 
+    let session = this.state.session.read(cx);
+    if session.grpc_schema.is_some()
+        && this
+            .state
+            .collection
+            .read(cx)
+            .find_request(session.active_request_id())
+            .is_some_and(|request| {
+                request.protocol == Protocol::Grpc
+                    && request
+                        .grpc
+                        .as_ref()
+                        .is_none_or(|payload| payload.use_reflection)
+            })
+    {
+        this.state
+            .session
+            .update(cx, |session, cx| session.set_grpc_schema(None, cx));
+    }
+
     this.composer_inputs
         .refresh_all_env_decorations(&this.state.env, cx);
 }

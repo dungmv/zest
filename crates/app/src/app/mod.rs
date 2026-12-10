@@ -268,6 +268,7 @@ impl Render for AppView {
                         .child(SidebarTree {
                             cache: self.sidebar_cache.clone(),
                             workspace_state: col_entity.clone(),
+                            env_state: self.state.env.clone(),
                             persistence_state: self.state.persistence.clone(),
                             sidebar_state: sidebar_entity.clone(),
                             modal_state: modal_entity.clone(),

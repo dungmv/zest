@@ -338,19 +338,43 @@ pub fn curl_to_request(workspace_id: &str, curl_str: &str) -> Result<RequestItem
     Ok(req)
 }
 
-/// Export an RequestItem to a standard cURL command string
+/// Export a cURL command, preserving URL templates when variables are unavailable.
 pub fn request_to_curl(item: &RequestItem, env: Option<&Environment>) -> String {
-    let mut parts = vec!["curl".to_string()];
-
-    // Method
-    parts.push("-X".to_string());
-    parts.push(item.method.as_str().to_string());
-
-    // URL & Interpolator
     let interpolator = crate::env::VariableInterpolator::new(env);
-    let full_url = crate::transport::build_url_with_query(&item.url, &item.params);
-    let url = interpolator.interpolate_cow(&full_url);
-    parts.push(format!("'{}'", url.replace('\'', "'\\''")));
+    let url = crate::transport::resolve_request_url(item, &interpolator).unwrap_or_else(|_| {
+        let raw = crate::transport::build_url_with_query(&item.url, &item.params);
+        interpolator.interpolate_cow(&raw).into_owned()
+    });
+    format_curl(item, &url, &interpolator)
+}
+
+/// Export a cURL command using the effective environment for its URL and query.
+pub fn request_to_curl_with_resolved_url(
+    item: &RequestItem,
+    env: &Environment,
+) -> Result<String, crate::transport::RequestError> {
+    let url = crate::transport::resolve_request_url(
+        item,
+        &crate::env::VariableInterpolator::new(Some(env)),
+    )?;
+    Ok(format_curl(
+        item,
+        &url,
+        &crate::env::VariableInterpolator::new(None),
+    ))
+}
+
+fn format_curl(
+    item: &RequestItem,
+    url: &str,
+    interpolator: &crate::env::VariableInterpolator<'_>,
+) -> String {
+    let mut parts = vec![
+        "curl".to_string(),
+        "-X".to_string(),
+        item.method.as_str().to_string(),
+        format!("'{}'", url.replace('\'', "'\\''")),
+    ];
 
     // Headers
     let is_multipart = matches!(&item.body, RequestBody::Multipart { .. });

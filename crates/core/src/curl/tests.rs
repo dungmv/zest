@@ -179,3 +179,41 @@ fn test_export_curl_multipart() {
     assert!(exported.contains("-F 'username=john_doe'"));
     assert!(exported.contains("-F 'photo=@/path/to/avatar.png'"));
 }
+
+#[test]
+fn copy_as_curl_resolves_url_and_query_without_expanding_header_variables() {
+    use crate::models::{Environment, EnvironmentVariable, KeyValuePair};
+
+    let mut request = RequestItem::new("ws", "Search", HttpMethod::Get, "{{base}}/search");
+    request
+        .params
+        .push(KeyValuePair::new("{{field}}", "{{value}}"));
+    request.set_bearer_token("{{token}}".into());
+    let mut env = Environment::new("Dev");
+    env.variables.extend(
+        [
+            ("base", "https://example.test"),
+            ("field", "q"),
+            ("value", "a+b & 50%"),
+            ("token", "private-value"),
+        ]
+        .map(|(key, value)| EnvironmentVariable {
+            key: key.into(),
+            current_value: value.into(),
+            ..Default::default()
+        }),
+    );
+
+    let command = request_to_curl_with_resolved_url(&request, &env).unwrap();
+    assert_eq!(
+        command,
+        "curl -X GET 'https://example.test/search?q=a%2Bb%20%26%2050%25' -H 'Authorization: Bearer {{token}}'"
+    );
+    assert_eq!(request.url, "{{base}}/search");
+
+    request.params[0].value = "{{unknown}}".into();
+    assert!(matches!(
+        request_to_curl_with_resolved_url(&request, &env),
+        Err(crate::transport::RequestError::UnresolvedUrlVariables(name)) if name == "unknown"
+    ));
+}

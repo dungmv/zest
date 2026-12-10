@@ -132,3 +132,75 @@ fn jsonc_request_sends_json_and_preserves_the_source() {
         }
     );
 }
+
+#[test]
+fn url_resolution_applies_environment_precedence_and_encodes_query_once() {
+    use crate::models::{ApiKeyLocation, Environment, EnvironmentVariable, Protocol};
+
+    let env_var = |key: &str, value: &str| EnvironmentVariable {
+        key: key.into(),
+        current_value: value.into(),
+        ..Default::default()
+    };
+    let mut globals = Environment::new("Globals");
+    globals.variables = vec![
+        env_var("endpoint", "wss://global.test/socket"),
+        env_var("query", "a+b & 50%"),
+    ];
+    let mut active = Environment::new("Dev");
+    active.variables = vec![env_var("endpoint", "wss://dev.test/socket")];
+    let env = crate::env::merge_effective_environment(Some(&active), &globals);
+    let mut item = RequestItem::new("ws-1", "Socket", HttpMethod::Get, "{{endpoint}}");
+    item.protocol = Protocol::WebSocket;
+    item.params = vec![
+        KeyValuePair::new("q", "{{query}}"),
+        KeyValuePair::new("q", "second"),
+        KeyValuePair {
+            enabled: false,
+            ..KeyValuePair::new("off", "{{missing}}")
+        },
+    ];
+    item.set_api_key("key".into(), "x+y".into(), ApiKeyLocation::Query);
+
+    let url = ResolvedRequest::from_item(&item, Some(&env)).unwrap().url;
+    assert_eq!(
+        url,
+        "wss://dev.test/socket?q=a%2Bb%20%26%2050%25&q=second&key=x%2By"
+    );
+    assert_eq!(item.url, "{{endpoint}}");
+}
+
+#[test]
+fn url_resolution_preserves_query_from_whole_url_variable() {
+    use crate::models::{Environment, EnvironmentVariable};
+
+    let item = RequestItem::new("ws-1", "Search", HttpMethod::Get, "{{endpoint}}");
+    let mut env = Environment::new("Dev");
+    env.variables.push(EnvironmentVariable {
+        key: "endpoint".into(),
+        current_value: "https://example.test/search?q=a%2Bb&tag=rust+lang".into(),
+        ..Default::default()
+    });
+
+    let url = ResolvedRequest::from_item(&item, Some(&env)).unwrap().url;
+    assert_eq!(url, "https://example.test/search?q=a%2Bb&tag=rust%20lang");
+}
+
+#[test]
+fn url_resolution_reports_missing_variables_and_invalid_websocket_scheme() {
+    use crate::models::Protocol;
+
+    let mut item = RequestItem::new("ws-1", "Socket", HttpMethod::Get, "wss://example.test");
+    item.protocol = Protocol::WebSocket;
+    item.params.push(KeyValuePair::new("q", "{{missing}}"));
+    assert!(matches!(
+        ResolvedRequest::from_item(&item, None),
+        Err(RequestError::UnresolvedUrlVariables(name)) if name == "missing"
+    ));
+
+    item.apply_url("example.test");
+    assert!(matches!(
+        ResolvedRequest::from_item(&item, None),
+        Err(RequestError::InvalidUrl(message)) if message.contains("ws:// or wss://")
+    ));
+}

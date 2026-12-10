@@ -11049,6 +11049,8 @@ dependencies = [
  "serde_json",
  "tempfile",
  "tokio",
+ "tonic",
+ "tonic-reflection",
  "url",
  "uuid",
  "zest-core",

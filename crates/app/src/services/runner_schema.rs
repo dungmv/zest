@@ -18,26 +18,45 @@ impl Runner {
         if req.protocol != Protocol::Grpc {
             return;
         }
-        let Some(payload) = req.grpc.clone() else {
-            return;
-        };
-
         let session_state = self.session_state.clone();
         let workspace_state = self.workspace_state.clone();
+        let collection_state = self.collection_state.clone();
+        let env_state = self.env_state.clone();
         let origin = workspace_state.read(cx).store.clone();
-
-        let rx = self.engines.grpc.fetch_schema(
-            req.url.clone(),
-            payload.proto_path.clone(),
-            payload.use_reflection,
-        );
+        let env = env_state.read(cx).effective_environment();
+        let rx = self.engines.grpc.fetch_schema(req.clone(), env.clone());
         cx.spawn(async move |cx| {
             let result = rx
                 .await
                 .unwrap_or_else(|_| Err("Schema fetch task dropped".to_string()));
             cx.update(|cx| {
+                let current = collection_state.read(cx).find_request(&req_id);
+                let file = req.grpc.as_ref().filter(|payload| !payload.use_reflection);
                 if Arc::ptr_eq(&origin, &workspace_state.read(cx).store)
                     && session_state.read(cx).active_request_id() == req_id
+                    && current.is_some_and(|current| {
+                        let current_file = current
+                            .grpc
+                            .as_ref()
+                            .filter(|payload| !payload.use_reflection);
+                        current.protocol == Protocol::Grpc
+                            && match (file, current_file) {
+                                (Some(file), Some(current_file)) => {
+                                    file.proto_path == current_file.proto_path
+                                }
+                                (None, None) => {
+                                    current.url == req.url
+                                        && current.params == req.params
+                                        && current.auth == req.auth
+                                        && current.script == req.script
+                                        && Arc::ptr_eq(
+                                            &env,
+                                            &env_state.read(cx).effective_environment(),
+                                        )
+                                }
+                                _ => false,
+                            }
+                    })
                 {
                     match result {
                         Ok(summary) => {

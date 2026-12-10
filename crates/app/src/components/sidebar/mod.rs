@@ -16,8 +16,8 @@ pub use row_dispatch::{
 };
 
 use crate::state::{
-    CollectionState, GitState, ModalState, PersistenceState, RequestSessionState, ResponseState,
-    SidebarState,
+    CollectionState, EnvironmentState, GitState, ModalState, PersistenceState, RequestSessionState,
+    ResponseState, SidebarState,
 };
 use crate::theme::theme;
 use gpui_kit::assets::IconName;
@@ -34,13 +34,12 @@ use row_dispatch::render_flat_sidebar_row;
 use std::{cell::RefCell, rc::Rc};
 use zest_core::models::Protocol;
 
-/// Built directly via struct literal at the call site — the eight entity
-/// handles are the element's entire state, so a constructor would only
-/// re-emit them.
+/// Built directly via struct literal at the call site.
 #[derive(IntoElement)]
 pub struct SidebarTree {
     pub cache: Rc<RefCell<SidebarFlatCache>>,
     pub workspace_state: Entity<CollectionState>,
+    pub env_state: Entity<EnvironmentState>,
     pub persistence_state: Entity<PersistenceState>,
     pub sidebar_state: Entity<SidebarState>,
     pub modal_state: Entity<ModalState>,
@@ -81,6 +80,7 @@ impl RenderOnce for SidebarTree {
         };
 
         let ws_clone = self.workspace_state.clone();
+        let env = self.env_state;
         let per_clone = self.persistence_state.clone();
         let sb_clone = self.sidebar_state.clone();
         let modal_clone = self.modal_state.clone();
@@ -364,6 +364,7 @@ impl RenderOnce for SidebarTree {
                                         },
                                         entities: SidebarEntities {
                                             ws: &ws_clone,
+                                            env: &env,
                                             persistence: &per_clone,
                                             sidebar: &sb_clone,
                                             modal: &modal_clone,
