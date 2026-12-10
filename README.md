@@ -123,7 +123,7 @@ Because Zest stores everything as clean, deterministic YAML files on disk, you c
 Install the [Zest agent skill](skills/zest/SKILL.md) from the project where you want to author requests.
 
 ```bash
-npx skills add dungmv/zest --skill zest
+npx skills add dungmv/zest
 ```
 
 Ask your agent to use the Zest skill. For example, “Create a Zest GET request for `/v1/users` in the Users collection. Use our existing `base_url` and bearer-token variables.” The skill includes the native YAML schema and examples for HTTP, WebSocket, gRPC, GraphQL, and SSE.

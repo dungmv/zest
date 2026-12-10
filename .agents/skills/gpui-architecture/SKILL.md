@@ -4,6 +4,8 @@ description: >-
   Use this skill when developing, refactoring, or reviewing GPUI components, state management,
   event-driven subscriptions, input handle synchronization, view layouts, gpui-kit unified
   dependency patterns, theme token synchronization, and platform input pitfalls in crates/app.
+metadata:
+  internal: "true"
 ---
 
 # GPUI State & View Architecture Guide

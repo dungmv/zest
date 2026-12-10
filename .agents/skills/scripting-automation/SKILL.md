@@ -3,6 +3,8 @@ name: scripting-automation
 description: >-
   Use this skill when developing, refactoring, or testing the JavaScript scripting engine (rquickjs),
   `z.*` API, pre/post-request scripts, assertions, and dynamic fake variables.
+metadata:
+  internal: "true"
 ---
 
 # Scripting Engine & Automation Guide

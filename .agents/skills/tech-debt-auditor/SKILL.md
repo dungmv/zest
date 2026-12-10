@@ -3,6 +3,8 @@ name: tech-debt-auditor
 description: >-
   Use this skill to audit, diagnose, track, and resolve technical debt, anti-patterns,
   performance bottlenecks, and memory leaks across zest-core and zest.
+metadata:
+  internal: "true"
 ---
 
 # Technical Debt Auditor & Resolution Runbook

@@ -4,6 +4,8 @@ description: >-
   Use this skill when developing, refactoring, or testing the local-first YAML filesystem storage,
   write-behind persistence coordinator, file watcher events, secret splitting, conflict handling,
   and Git VCS operations in core and app.
+metadata:
+  internal: "true"
 ---
 
 # Local-First Storage, Write-Behind Persistence & Git VCS Guide

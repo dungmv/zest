@@ -3,6 +3,8 @@ name: interop-spec-converters
 description: >-
   Use this skill when developing, refactoring, or testing API specification importers,
   exporters (OpenAPI, Postman, cURL, HAR), and code generation in core and app.
+metadata:
+  internal: "true"
 ---
 
 # Interoperability, Importers & Spec Converters Guide

@@ -3,6 +3,8 @@ name: http-pipeline-engine
 description: >-
   Use this skill when developing, refactoring, or optimizing HTTP request execution,
   connection pooling, response parsing, hierarchy resolution, or multi-protocol features in core and app.
+metadata:
+  internal: "true"
 ---
 
 # HTTP Pipeline & Execution Engine Guide
