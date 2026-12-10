@@ -1,10 +1,11 @@
 use super::ResponseInspector;
+use crate::state::ResponseState;
 use crate::theme::theme;
 use gpui_kit::component::empty::{Empty, EmptyDescription};
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::Sizable as _;
-use gpui_kit::{div, list, px, AnyElement, App, IntoElement, ParentElement, Styled};
+use gpui_kit::{div, list, px, AnyElement, App, Entity, IntoElement, ParentElement, Styled};
 use zest_core::models::Protocol;
 use zest_core::transport::{FrameDirection, FrameKind, TransportFrame};
 use zest_core::ws::WebSocketStatus;
@@ -15,26 +16,21 @@ const MESSAGE_PREVIEW_CHARS: usize = 1000;
 
 /// Frame log for WebSocket/gRPC/SSE requests (Messages tab).
 pub(super) fn render_messages_tab(
-    ri: &ResponseInspector,
+    response_state: &Entity<ResponseState>,
+    protocol: Protocol,
     cx: &App,
     is_sending_this_request: bool,
 ) -> AnyElement {
     let t = theme();
-    let resp_state = ri.response_state.clone();
+    let resp_state = response_state.clone();
     let (status, frame_count, frames_list) = {
-        let resp_s = ri.response_state.read(cx);
+        let resp_s = response_state.read(cx);
         (
             resp_s.realtime().ws_status.clone(),
             resp_s.realtime().frames.len(),
             resp_s.realtime().frames_list.clone(),
         )
     };
-    let protocol = ri
-        .workspace_state
-        .read(cx)
-        .find_request(ri.editor_state.read(cx).active_request_id())
-        .map(|r| r.protocol)
-        .unwrap_or(Protocol::Http);
     let is_sse = protocol == Protocol::Sse;
 
     if is_sending_this_request {
@@ -85,6 +81,7 @@ pub(super) fn render_messages_tab(
                                 None => div().into_any_element(),
                             }
                         })
+                        .size_full()
                         .into_any_element()
                     }
                 }),
@@ -257,4 +254,54 @@ pub(super) fn render_realtime_headers_tab(ri: &ResponseInspector, cx: &App) -> A
             }
         })
         .into_any_element()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gpui_kit::{AppContext as _, Context, Render, TestAppContext, Window};
+
+    struct MessagesHost(Entity<ResponseState>);
+
+    impl Render for MessagesHost {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            render_messages_tab(&self.0, Protocol::Grpc, cx, false)
+        }
+    }
+
+    #[gpui_kit::test]
+    fn received_health_check_frames_are_visible(cx: &mut TestAppContext) {
+        let response = cx.new(|cx| {
+            let mut response = ResponseState::new();
+            for (direction, json) in [
+                (FrameDirection::Outbound, r#"{"service":""}"#),
+                (FrameDirection::Inbound, r#"{"status":"SERVING"}"#),
+            ] {
+                response.push_frame(
+                    TransportFrame {
+                        id: 0,
+                        timestamp_ms: 0,
+                        direction,
+                        kind: FrameKind::Text,
+                        payload: json.as_bytes().to_vec(),
+                        label: None,
+                    },
+                    cx,
+                );
+            }
+            response
+        });
+        let list = cx.update(|cx| response.read(cx).realtime().frames_list.clone());
+        let (_, cx) = cx.add_window_view(|_, _| MessagesHost(response));
+        cx.run_until_parked();
+
+        let viewport = list.viewport_bounds();
+        assert!(viewport.size.height > px(0.));
+        for index in 0..2 {
+            let row = list
+                .bounds_for_item(index)
+                .expect("message card was laid out");
+            assert!(row.top() < viewport.bottom() && row.bottom() > viewport.top());
+        }
+    }
 }

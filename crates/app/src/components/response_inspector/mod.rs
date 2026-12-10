@@ -305,9 +305,12 @@ impl RenderOnce for ResponseInspector {
                     .min_h(px(0.))
                     .overflow_hidden()
                     .child(match active_tab {
-                        ResponseTabKind::Messages => {
-                            messages_tab::render_messages_tab(&self, cx, is_sending_this_request)
-                        }
+                        ResponseTabKind::Messages => messages_tab::render_messages_tab(
+                            &self.response_state,
+                            protocol,
+                            cx,
+                            is_sending_this_request,
+                        ),
                         ResponseTabKind::Response => body_tab::render_body_tab(
                             &self,
                             window,
