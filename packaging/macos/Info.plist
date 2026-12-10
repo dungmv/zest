@@ -11,7 +11,7 @@
     <key>CFBundleDisplayName</key>
     <string>Zest</string>
     <key>CFBundleIdentifier</key>
-    <string>com.zest.app</string>
+    <string>com.dungmv.zest</string>
     <key>CFBundleVersion</key>
     <string>__VERSION__</string>
     <key>CFBundleShortVersionString</key>
