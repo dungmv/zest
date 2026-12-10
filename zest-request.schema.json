@@ -1,0 +1,475 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://zest.local/schemas/zest-request.schema.json",
+  "title": "Zest Request YAML",
+  "description": "Schema for Zest local-first API request YAML files (RequestFile).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "method", "url"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Display name of the request."
+    },
+    "method": {
+      "type": "string",
+      "enum": ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"],
+      "description": "HTTP method."
+    },
+    "url": {
+      "type": "string",
+      "description": "Target URL. Supports {{variable}} interpolation."
+    },
+    "protocol": {
+      "type": "string",
+      "enum": ["http", "websocket", "grpc", "graphql", "sse"],
+      "default": "http",
+      "description": "Transport protocol (defaults to http, omitted by Zest when http)."
+    },
+    "grpc": {
+      "$ref": "#/definitions/GrpcPayload",
+      "description": "gRPC request payload (used when protocol is grpc)."
+    },
+    "graphql": {
+      "$ref": "#/definitions/GraphQLPayload",
+      "description": "GraphQL request payload (used when protocol is graphql)."
+    },
+    "ws_message_format": {
+      "type": "string",
+      "enum": ["text", "json"],
+      "default": "text",
+      "description": "Outgoing WebSocket message format (used when protocol is websocket)."
+    },
+    "params": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/KeyValuePair"
+      },
+      "default": [],
+      "description": "URL query parameters."
+    },
+    "headers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/KeyValuePair"
+      },
+      "default": [],
+      "description": "Request headers."
+    },
+    "auth": {
+      "$ref": "#/definitions/Auth",
+      "default": {
+        "type": "inherit"
+      },
+      "description": "Authentication configuration."
+    },
+    "body": {
+      "$ref": "#/definitions/RequestBody",
+      "default": {
+        "type": "none"
+      },
+      "description": "Request body configuration."
+    },
+    "settings": {
+      "$ref": "#/definitions/RequestSettings",
+      "description": "Per-request execution settings."
+    },
+    "script": {
+      "$ref": "#/definitions/ScriptConfig",
+      "description": "Pre-request and post-response QuickJS scripts."
+    },
+    "examples": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/RequestExampleFile"
+      },
+      "default": [],
+      "description": "Saved response examples."
+    }
+  },
+  "definitions": {
+    "KeyValuePair": {
+      "type": "object",
+      "additionalProperties": false,
+      "anyOf": [
+        { "required": ["name"] },
+        { "required": ["key"] }
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Parameter or header name."
+        },
+        "key": {
+          "type": "string",
+          "description": "Alias for 'name'."
+        },
+        "value": {
+          "type": "string",
+          "default": "",
+          "description": "Parameter or header value."
+        },
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether this item is included when sending the request."
+        },
+        "description": {
+          "type": ["string", "null"],
+          "description": "Optional human-readable description."
+        }
+      }
+    },
+    "GrpcPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "proto_path": {
+          "type": ["string", "null"],
+          "description": "Optional path to a .proto file. Omit when using Server Reflection."
+        },
+        "use_reflection": {
+          "type": "boolean",
+          "default": true,
+          "description": "Fetch schema via gRPC Server Reflection."
+        },
+        "service": {
+          "type": "string",
+          "default": "",
+          "description": "Fully-qualified gRPC service name (e.g. helloworld.Greeter)."
+        },
+        "method": {
+          "type": "string",
+          "default": "",
+          "description": "RPC method name within service (e.g. SayHello)."
+        },
+        "message_json": {
+          "type": "string",
+          "default": "",
+          "description": "Request message as a raw JSON string."
+        }
+      }
+    },
+    "GraphQLPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "query": {
+          "type": "string",
+          "default": "",
+          "description": "GraphQL query or mutation document."
+        },
+        "variables": {
+          "type": "string",
+          "default": "",
+          "description": "Variables as a raw JSON object string. Empty string means no variables."
+        },
+        "operation_name": {
+          "type": ["string", "null"],
+          "description": "Operation name when the document defines multiple operations."
+        }
+      }
+    },
+    "Auth": {
+      "type": "object",
+      "oneOf": [
+        {
+          "title": "Inherit",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "const": "inherit",
+              "description": "Inherit authentication from parent folder or workspace."
+            }
+          }
+        },
+        {
+          "title": "None",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "const": "none",
+              "description": "No authentication."
+            }
+          }
+        },
+        {
+          "title": "Bearer Token",
+          "additionalProperties": false,
+          "required": ["type", "token"],
+          "properties": {
+            "type": {
+              "const": "bearer",
+              "description": "Bearer token authentication."
+            },
+            "token": {
+              "type": "string",
+              "description": "Bearer token value (quote if starting with {{)."
+            }
+          }
+        },
+        {
+          "title": "Basic Auth",
+          "additionalProperties": false,
+          "required": ["type", "username", "password"],
+          "properties": {
+            "type": {
+              "const": "basic",
+              "description": "HTTP Basic authentication."
+            },
+            "username": {
+              "type": "string",
+              "description": "Username."
+            },
+            "password": {
+              "type": "string",
+              "description": "Password."
+            }
+          }
+        },
+        {
+          "title": "API Key",
+          "additionalProperties": false,
+          "required": ["type", "key", "value"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["apikey", "api_key"],
+              "description": "API Key authentication."
+            },
+            "key": {
+              "type": "string",
+              "description": "Header or query parameter key name (e.g. X-API-Key)."
+            },
+            "value": {
+              "type": "string",
+              "description": "API key value."
+            },
+            "add_to": {
+              "type": "string",
+              "enum": ["header", "query"],
+              "default": "header",
+              "description": "Where to place the API key."
+            }
+          }
+        }
+      ]
+    },
+    "MultipartItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value"],
+      "anyOf": [
+        { "required": ["name"] },
+        { "required": ["key"] }
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether this part is included when sending."
+        },
+        "name": {
+          "type": "string",
+          "description": "Form field name."
+        },
+        "key": {
+          "type": "string",
+          "description": "Alias for 'name'."
+        },
+        "value": {
+          "type": "string",
+          "description": "Field value or file path."
+        },
+        "is_file": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether this item represents a file upload."
+        },
+        "file_path": {
+          "type": ["string", "null"],
+          "description": "Path to the file when is_file is true."
+        }
+      }
+    },
+    "RequestBody": {
+      "type": "object",
+      "oneOf": [
+        {
+          "title": "None",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "const": "none",
+              "description": "No request body."
+            }
+          }
+        },
+        {
+          "title": "JSON",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "const": "json",
+              "description": "JSON request body."
+            },
+            "content": {
+              "type": "string",
+              "default": "",
+              "description": "Raw JSON payload string."
+            }
+          }
+        },
+        {
+          "title": "Form URL Encoded",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "const": "form",
+              "description": "application/x-www-form-urlencoded body."
+            },
+            "params": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/KeyValuePair"
+              },
+              "default": [],
+              "description": "Form parameters."
+            }
+          }
+        },
+        {
+          "title": "Multipart Form",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "const": "multipart",
+              "description": "multipart/form-data body."
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/MultipartItem"
+              },
+              "default": [],
+              "description": "Multipart form fields and files."
+            }
+          }
+        },
+        {
+          "title": "Raw",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "const": "raw",
+              "description": "Raw text body."
+            },
+            "content": {
+              "type": "string",
+              "default": "",
+              "description": "Raw body content."
+            },
+            "content_type": {
+              "type": "string",
+              "default": "text/plain",
+              "description": "Content-Type header value for the raw body."
+            }
+          }
+        },
+        {
+          "title": "Binary",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "const": "binary",
+              "description": "Binary file body."
+            },
+            "file_path": {
+              "type": "string",
+              "default": "",
+              "description": "Path to the binary file."
+            }
+          }
+        }
+      ]
+    },
+    "RequestSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "timeout_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 30000,
+          "description": "Request timeout in milliseconds."
+        },
+        "timeout_secs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Alias for timeout_ms."
+        },
+        "follow_redirects": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether to follow HTTP redirects."
+        },
+        "validate_tls": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether to validate TLS/SSL certificates."
+        }
+      }
+    },
+    "ScriptConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pre_request": {
+          "type": ["string", "null"],
+          "description": "JavaScript executed before sending the request."
+        },
+        "post_response": {
+          "type": ["string", "null"],
+          "description": "JavaScript executed after receiving the response."
+        }
+      }
+    },
+    "RequestExampleFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "status"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Example name."
+        },
+        "status": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535,
+          "description": "HTTP status code."
+        },
+        "headers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/KeyValuePair"
+          },
+          "default": [],
+          "description": "Response headers."
+        },
+        "body": {
+          "type": ["string", "null"],
+          "description": "Response body stored as text."
+        }
+      }
+    }
+  }
+}
