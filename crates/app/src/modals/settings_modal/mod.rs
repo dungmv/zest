@@ -1,10 +1,13 @@
 mod cookies_tab;
 mod general_tab;
+mod git_tab;
 mod network_tab;
 mod shortcuts_tab;
 
 use crate::modals::Modal;
-use crate::state::{ModalKind, ModalState, RequestSessionState, SettingsTab, WorkspaceState};
+use crate::state::{
+    GitState, ModalKind, ModalState, RequestSessionState, SettingsTab, WorkspaceState,
+};
 use crate::theme::theme;
 use gpui_kit::assets::IconName;
 use gpui_kit::component::scroll::ScrollableElement as _;
@@ -20,6 +23,7 @@ pub struct SettingsModal {
     workspace_state: Entity<WorkspaceState>,
     modal_state: Entity<ModalState>,
     session: Entity<RequestSessionState>,
+    git: Entity<GitState>,
 }
 
 impl SettingsModal {
@@ -27,11 +31,13 @@ impl SettingsModal {
         workspace_state: Entity<WorkspaceState>,
         modal_state: Entity<ModalState>,
         session: Entity<RequestSessionState>,
+        git: Entity<GitState>,
     ) -> Self {
         Self {
             workspace_state,
             modal_state,
             session,
+            git,
         }
     }
 }
@@ -45,7 +51,7 @@ impl RenderOnce for SettingsModal {
         let active_tab = modal_clone.read(cx).settings_tab;
         let cookie_count = ws_clone.read(cx).cookies.len();
 
-        let nav_items: [(SettingsTab, IconName, &'static str, Option<usize>); 4] = [
+        let nav_items: [(SettingsTab, IconName, &'static str, Option<usize>); 5] = [
             (
                 SettingsTab::General,
                 IconName::SlidersHorizontal,
@@ -58,6 +64,7 @@ impl RenderOnce for SettingsModal {
                 "Network & Execution",
                 None,
             ),
+            (SettingsTab::Git, IconName::GitBranch, "Git", None),
             (
                 SettingsTab::Cookies,
                 IconName::Cookie,
@@ -207,6 +214,8 @@ impl RenderOnce for SettingsModal {
                                         SettingsTab::Network => {
                                             network_tab::render_network_tab(cx).into_any_element()
                                         }
+                                        SettingsTab::Git => git_tab::render_git_tab(&self.git, cx)
+                                            .into_any_element(),
                                         SettingsTab::Cookies => cookies_tab::render_cookies_tab(
                                             &ws_clone,
                                             &modal_clone,

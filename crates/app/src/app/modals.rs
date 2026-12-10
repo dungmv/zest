@@ -51,6 +51,7 @@ pub fn attach_modal_overlays(root: Div, entities: ModalOverlayEntities, cx: &mut
                 entities.workspace_state.clone(),
                 entities.modal_state.clone(),
                 entities.editor_state.clone(),
+                entities.git_state.clone(),
             )
             .into_any_element(),
         ),

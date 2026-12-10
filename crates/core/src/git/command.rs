@@ -3,6 +3,8 @@ use std::path::Path;
 use std::process::Command;
 use std::time::Duration;
 
+use super::executable::{git_executable, GitExecutableError};
+
 #[cfg(target_os = "windows")]
 use std::os::windows::process::CommandExt;
 
@@ -11,8 +13,8 @@ use std::os::windows::process::CommandExt;
 const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 /// Construct a Git subprocess without opening a console window on Windows.
-pub(super) fn git_command() -> Command {
-    let command = Command::new("git");
+pub(super) fn command_for_git(path: &Path) -> Command {
+    let command = Command::new(path);
     #[cfg(target_os = "windows")]
     let command = {
         let mut command = command;
@@ -20,6 +22,10 @@ pub(super) fn git_command() -> Command {
         command
     };
     command
+}
+
+pub(super) fn git_command() -> Result<Command, GitExecutableError> {
+    Ok(command_for_git(&git_executable()?))
 }
 
 /// Helper to configure and execute a Git command safely
@@ -52,7 +58,7 @@ fn run_git_cmd_internal(
     timeout: Duration,
     is_diff: bool,
 ) -> Result<String> {
-    let mut cmd = git_command();
+    let mut cmd = git_command()?;
     cmd.args(args);
     cmd.current_dir(repo_dir);
     cmd.env("GIT_TERMINAL_PROMPT", "0");
@@ -105,10 +111,7 @@ fn run_git_cmd_internal(
     }
 }
 
-/// Check if Git CLI is installed and accessible in PATH
+/// Check whether the configured executable or an automatically detected Git works.
 pub fn is_git_available() -> bool {
-    let mut cmd = git_command();
-    cmd.arg("--version");
-
-    cmd.output().map(|o| o.status.success()).unwrap_or(false)
+    git_executable().is_ok()
 }

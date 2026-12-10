@@ -60,8 +60,10 @@ pub enum CloneWorkspaceError {
     DestinationOccupied,
     #[error("Could not write to the destination. Check its permissions and available disk space.")]
     DestinationWrite,
-    #[error("Git is required. Install Git, then make sure it is available on PATH.")]
+    #[error("Git executable not found. Install Git or choose its path in Settings → Git.")]
     GitMissing,
+    #[error(transparent)]
+    GitUnavailable(super::GitExecutableError),
     #[error("Git could not authenticate. Check your credential helper or SSH agent and repository access.")]
     Authentication,
     #[error("Git could not reach the repository. Check the clone URL and network connection.")]
@@ -78,6 +80,15 @@ pub enum CloneWorkspaceError {
     UnsafeLayout,
     #[error("Clone cancelled.")]
     Cancelled,
+}
+
+impl From<super::GitExecutableError> for CloneWorkspaceError {
+    fn from(error: super::GitExecutableError) -> Self {
+        match error {
+            super::GitExecutableError::NotFound => Self::GitMissing,
+            error => Self::GitUnavailable(error),
+        }
+    }
 }
 
 /// Clone a remote Zest workspace into a repository-named child of the parent folder.

@@ -19,7 +19,9 @@ pub struct AppState {
 impl AppState {
     pub fn new(cx: &mut App) -> Self {
         let settings = crate::settings::AppSettings::load();
-        cx.set_global(crate::settings::AppPreferences::from_settings(&settings));
+        if cx.try_global::<crate::settings::AppPreferences>().is_none() {
+            cx.set_global(crate::settings::AppPreferences::from_settings(&settings));
+        }
         let workspace = cx.new(|cx| WorkspaceState::new(settings, cx));
         let (ws_dir, ws_store, ws_name) = {
             let ws = workspace.read(cx);

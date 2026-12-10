@@ -1,6 +1,9 @@
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
+use zest_core::git::GitEnvironment;
+
+pub(crate) mod git_discovery;
 
 fn default_timeout_secs() -> u64 {
     30
@@ -34,6 +37,10 @@ pub struct AppSettings {
     pub validate_tls: bool,
     #[serde(default = "default_recent_request_limit")]
     pub recent_request_limit: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub git_executable: Option<PathBuf>,
+    #[serde(default)]
+    pub git_environment: GitEnvironment,
 }
 
 impl Default for AppSettings {
@@ -48,6 +55,8 @@ impl Default for AppSettings {
             follow_redirects: true,
             validate_tls: true,
             recent_request_limit: default_recent_request_limit(),
+            git_executable: None,
+            git_environment: GitEnvironment::default(),
         }
     }
 }
@@ -151,23 +160,28 @@ pub(crate) fn save_settings_change(
     cx: &mut gpui_kit::App,
     update: impl FnOnce(&mut AppSettings) + Send + 'static,
 ) {
+    queue_settings_change(cx, update).detach();
+}
+
+pub(crate) fn queue_settings_change(
+    cx: &mut gpui_kit::App,
+    update: impl FnOnce(&mut AppSettings) + Send + 'static,
+) -> gpui_kit::Task<Result<()>> {
     if cx.try_global::<SettingsWrites>().is_none() {
         cx.set_global(SettingsWrites::default());
     }
     let path = AppSettings::config_file_path();
     let (complete, receiver) = tokio::sync::watch::channel(());
     let previous = cx.global_mut::<SettingsWrites>().0.replace(receiver);
-    cx.background_executor()
-        .spawn(async move {
-            let _complete = complete;
-            if let Some(mut previous) = previous {
-                let _ = previous.changed().await;
-            }
-            let mut settings = AppSettings::load_at(&path);
-            update(&mut settings);
-            let _ = settings.save_at(&path);
-        })
-        .detach();
+    cx.background_executor().spawn(async move {
+        let _complete = complete;
+        if let Some(mut previous) = previous {
+            let _ = previous.changed().await;
+        }
+        let mut settings = AppSettings::load_at(&path);
+        update(&mut settings);
+        settings.save_at(&path)
+    })
 }
 
 #[derive(Clone)]
@@ -178,6 +192,8 @@ pub(crate) struct AppPreferences {
     pub follow_redirects: bool,
     pub validate_tls: bool,
     pub recent_request_limit: usize,
+    pub git_executable: Option<PathBuf>,
+    pub git_environment: GitEnvironment,
 }
 
 impl gpui_kit::Global for AppPreferences {}
@@ -191,6 +207,8 @@ impl AppPreferences {
             follow_redirects: settings.follow_redirects,
             validate_tls: settings.validate_tls,
             recent_request_limit: settings.recent_request_limit,
+            git_executable: settings.git_executable.clone(),
+            git_environment: settings.git_environment,
         }
     }
 

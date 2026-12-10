@@ -20,7 +20,7 @@ pub(super) fn run_clone(
 ) -> Result<(), CloneWorkspaceError> {
     let mut stderr =
         tempfile::tempfile_in(staging).map_err(|_| CloneWorkspaceError::DestinationWrite)?;
-    let mut git = git_command();
+    let mut git = git_command()?;
     git.args([
         "clone",
         "--origin",
@@ -101,13 +101,13 @@ fn wait_for_clone(
     }
     #[cfg(windows)]
     let job = windows_job::Job::new().map_err(|_| CloneWorkspaceError::CloneFailed)?;
-    let mut child = command.spawn().map_err(|error| {
-        if error.kind() == std::io::ErrorKind::NotFound {
-            CloneWorkspaceError::GitMissing
-        } else {
-            CloneWorkspaceError::CloneFailed
-        }
-    })?;
+    let mut child =
+        command
+            .spawn()
+            .map_err(|error| super::super::GitExecutableError::Unusable {
+                path: command.get_program().into(),
+                reason: error.to_string(),
+            })?;
     #[cfg(windows)]
     if job.assign(&child).is_err() {
         stop_and_reap(&mut child);
@@ -211,7 +211,7 @@ mod tests {
     #[test]
     fn interrupts_git_blocked_on_input() {
         let cancel = CloneCancellation::default();
-        let mut git = git_command();
+        let mut git = git_command().expect("Git must be available for this test");
         git.args(["hash-object", "--stdin"])
             .stdin(Stdio::piped())
             .stdout(Stdio::null())

@@ -91,6 +91,8 @@ fn main() {
         gpui_kit::init(cx);
 
         let settings = settings::AppSettings::load();
+        zest_core::git::configure_git(settings.git_environment, settings.git_executable.clone());
+        cx.set_global(settings::AppPreferences::from_settings(&settings));
         let pref = theme::ThemePreference::from_str_opt(settings.theme.as_deref());
         let mode = theme::resolve_theme_mode(pref, cx.window_appearance());
         theme::set_theme(pref, mode);

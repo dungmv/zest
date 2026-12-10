@@ -57,6 +57,7 @@ pub enum SettingsTab {
     #[default]
     General,
     Network,
+    Git,
     Cookies,
     Shortcuts,
 }
@@ -177,6 +178,9 @@ impl ModalState {
             return;
         }
         self.active_modal = Some(kind);
+        if kind == ModalKind::Settings && self.settings_tab == SettingsTab::Git {
+            crate::settings::git_discovery::GitDiscovery::refresh(cx);
+        }
         self.reset_transient_ui(kind);
         if let Some(payload) = payload {
             self.apply_payload(payload);
@@ -221,6 +225,9 @@ impl ModalState {
 
     pub fn set_settings_tab(&mut self, tab: SettingsTab, cx: &mut Context<Self>) {
         self.settings_tab = tab;
+        if tab == SettingsTab::Git {
+            crate::settings::git_discovery::GitDiscovery::refresh(cx);
+        }
         cx.notify();
     }
 

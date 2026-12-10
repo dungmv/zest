@@ -3,6 +3,7 @@
 mod branches;
 mod clone;
 mod command;
+mod executable;
 mod history;
 mod remotes;
 mod repository;
@@ -15,6 +16,10 @@ pub use branches::{
 pub use clone::{clone_workspace, CloneCancellation, CloneWorkspaceError};
 pub use command::{
     is_git_available, run_git_cmd, run_git_cmd_timeout, run_git_diff_cmd, run_git_diff_cmd_timeout,
+};
+pub use executable::{
+    configure_git, discover_git_installations, set_git_executable, validate_git_executable,
+    GitEnvironment, GitExecutableError, GitInstallation, GitInstallations,
 };
 pub use history::{
     git_commit, git_commit_detail, git_commit_diff, git_commit_files, git_history, GitCommitDetail,
