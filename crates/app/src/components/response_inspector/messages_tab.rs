@@ -33,7 +33,7 @@ pub(super) fn render_messages_tab(
     };
     let is_sse = protocol == Protocol::Sse;
 
-    if is_sending_this_request {
+    if is_sending_this_request && frame_count == 0 {
         return div()
             .size_full()
             .flex()
@@ -261,16 +261,25 @@ mod tests {
     use super::*;
     use gpui_kit::{AppContext as _, Context, Render, TestAppContext, Window};
 
-    struct MessagesHost(Entity<ResponseState>);
+    struct MessagesHost(Entity<ResponseState>, bool);
 
     impl Render for MessagesHost {
         fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-            render_messages_tab(&self.0, Protocol::Grpc, cx, false)
+            render_messages_tab(&self.0, Protocol::Grpc, cx, self.1)
         }
     }
 
     #[gpui_kit::test]
     fn received_health_check_frames_are_visible(cx: &mut TestAppContext) {
+        assert_health_frames_are_visible(cx, false);
+    }
+
+    #[gpui_kit::test]
+    fn health_watch_frames_are_visible_while_streaming(cx: &mut TestAppContext) {
+        assert_health_frames_are_visible(cx, true);
+    }
+
+    fn assert_health_frames_are_visible(cx: &mut TestAppContext, sending: bool) {
         let response = cx.new(|cx| {
             let mut response = ResponseState::new();
             for (direction, json) in [
@@ -292,7 +301,7 @@ mod tests {
             response
         });
         let list = cx.update(|cx| response.read(cx).realtime().frames_list.clone());
-        let (_, cx) = cx.add_window_view(|_, _| MessagesHost(response));
+        let (_, cx) = cx.add_window_view(|_, _| MessagesHost(response, sending));
         cx.run_until_parked();
 
         let viewport = list.viewport_bounds();

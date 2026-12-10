@@ -307,6 +307,7 @@ impl GrpcEngine {
                             )
                             .await
                             .map_err(|e| e.to_string())?;
+                        let _ = event_tx.send(SendEvent::Progress("Streaming…".into())).await;
                         // Pump inline so cancellation interrupts the stream.
                         loop {
                             tokio::select! {

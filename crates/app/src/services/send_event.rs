@@ -29,7 +29,7 @@ pub enum SendEvent {
         env_mutations: Vec<(String, Option<String>)>,
         pre_script_error: Option<String>,
     },
-    /// Human-readable progress text (HTTP transport only).
+    /// Human-readable request or stream progress shown while the send is active.
     Progress(String),
     /// One realtime frame for the unified message log: WS inbound frames,
     /// gRPC outbound request echo and inbound response messages.
