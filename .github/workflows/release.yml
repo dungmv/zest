@@ -177,20 +177,7 @@ jobs:
           # Populate Info.plist
           sed "s/__VERSION__/$VERSION/g" packaging/macos/Info.plist > "$CONTENTS/Info.plist"
 
-          # Generate macOS .icns iconset
-          ICONSET_DIR="AppIcon.iconset"
-          mkdir -p "$ICONSET_DIR"
-          sips -z 16 16     crates/app/resources/app_icon_16.png   --out "$ICONSET_DIR/icon_16x16.png"
-          sips -z 32 32     crates/app/resources/app_icon_32.png   --out "$ICONSET_DIR/icon_16x16@2x.png"
-          sips -z 32 32     crates/app/resources/app_icon_32.png   --out "$ICONSET_DIR/icon_32x32.png"
-          sips -z 64 64     crates/app/resources/app_icon_64.png   --out "$ICONSET_DIR/icon_32x32@2x.png"
-          sips -z 128 128   crates/app/resources/app_icon_128.png  --out "$ICONSET_DIR/icon_128x128.png"
-          sips -z 256 256   crates/app/resources/app_icon_256.png  --out "$ICONSET_DIR/icon_128x128@2x.png"
-          sips -z 256 256   crates/app/resources/app_icon_256.png  --out "$ICONSET_DIR/icon_256x256.png"
-          sips -z 512 512   crates/app/resources/app_icon.png      --out "$ICONSET_DIR/icon_256x256@2x.png"
-          sips -z 512 512   crates/app/resources/app_icon.png      --out "$ICONSET_DIR/icon_512x512.png"
-          iconutil -c icns "$ICONSET_DIR" -o "$CONTENTS/Resources/AppIcon.icns"
-          rm -rf "$ICONSET_DIR"
+          cp packaging/macos/AppIcon.icns "$CONTENTS/Resources/AppIcon.icns"
 
       - name: Sign and notarize DMG (macOS)
         if: runner.os == 'macOS'
