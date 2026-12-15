@@ -44,11 +44,15 @@ impl Focusable for AppView {
 }
 
 impl AppView {
-    pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(
+        initial: Option<crate::services::workspace_io::PreparedWorkspace>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let focus_handle = cx.focus_handle();
         window.focus(&focus_handle, cx);
 
-        let state = AppState::new(cx);
+        let state = AppState::new(initial, cx);
 
         type HighlighterFactory = std::rc::Rc<
             dyn Fn(&str) -> Option<Box<dyn gpui_kit::component::input::InputHighlighter>>,

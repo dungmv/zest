@@ -148,6 +148,39 @@ For manual installation, copy the entire `skills/zest` folder into your agent's 
 
 ---
 
+## Open a workspace from the terminal
+
+```sh
+zest .
+zest "../My APIs"
+zest
+```
+
+Pass one existing directory, relative to the shell or absolute. For example, use
+`zest "C:\Projects\My APIs"` in Windows CMD or `zest "$HOME/Projects/My APIs"`
+on macOS and Linux. Zest opens an existing workspace directly and asks before
+initializing a new one. Without a path, it restores the previous session.
+
+To make `zest` available from any directory, choose the setup for your installation.
+
+- **Windows** — Leave **Add Zest to PATH** checked in the installer, then
+  open a new CMD window and run `where zest`. Setup updates the user PATH.
+  Uninstalling removes only the entry added by setup. For a portable build,
+  add the directory containing `zest.exe` to your user PATH manually.
+- **macOS** — Move Zest to Applications and open **Settings → General →
+  Install 'zest' command in PATH**. Review the shell profile shown in the
+  dialog and confirm. Zest creates `~/.local/bin/zest` and adds a PATH rule
+  for zsh, bash or fish. Open a new terminal and run `command -v zest`.
+  For other shells, run `mkdir -p "$HOME/.local/bin"` and
+  `ln -s /Applications/Zest.app/Contents/MacOS/zest "$HOME/.local/bin/zest"`,
+  then add that directory to your shell's PATH.
+- **Linux** — The installer places `zest` in `~/.local/bin` for a user install
+  or `/usr/local/bin` for a system install.
+
+On macOS and Linux, if `command -v zest` cannot find the user installation,
+add `export PATH="$HOME/.local/bin:$PATH"` to your shell profile (for example,
+`~/.zshrc` or `~/.bashrc`) and open a new terminal.
+
 ## 🚀 Building & Running
 
 ### Requirements
@@ -157,6 +190,7 @@ For manual installation, copy the entire `skills/zest` folder into your agent's 
 ### Run Development
 ```bash
 cargo run -p zest
+cargo run -p zest -- "../My APIs"
 ```
 
 ### Build Optimized Release

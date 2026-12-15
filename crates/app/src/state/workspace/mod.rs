@@ -25,9 +25,19 @@ pub struct WorkspaceState {
 }
 
 impl WorkspaceState {
-    pub fn new(settings: AppSettings, cx: &mut Context<Self>) -> Self {
-        let (ws_dir, restored) = workspace_io::startup_workspace(&settings);
-        let store = Arc::new(FsWorkspaceStore::new(&ws_dir));
+    pub fn new(
+        settings: AppSettings,
+        initial: Option<crate::services::workspace_io::PreparedWorkspace>,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let (ws_dir, store, restored) = match initial {
+            Some((path, store)) => (path, store, false),
+            None => {
+                let (path, restored) = workspace_io::startup_workspace(&settings);
+                let store: Arc<dyn WorkspaceStore> = Arc::new(FsWorkspaceStore::new(&path));
+                (path, store, restored)
+            }
+        };
 
         let mut state = Self {
             store,

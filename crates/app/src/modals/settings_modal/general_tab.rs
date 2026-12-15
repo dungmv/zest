@@ -32,7 +32,7 @@ pub fn render_general_tab(
         (IconName::PanelRight, "Horizontal Split")
     };
 
-    div()
+    let tab = div()
         .w_full()
         .min_w_0()
         .flex()
@@ -252,7 +252,91 @@ pub fn render_general_tab(
                         }),
                 ),
         )
-        .child(render_recent_request_limit(session, window, cx))
+        .child(render_recent_request_limit(session, window, cx));
+    #[cfg(target_os = "macos")]
+    let tab = tab.child(command_line_setting());
+    tab
+}
+
+#[cfg(target_os = "macos")]
+fn command_line_setting() -> impl IntoElement {
+    let t = theme();
+    div()
+        .w_full()
+        .p(px(12.))
+        .rounded(px(6.))
+        .bg(t.bg_app)
+        .border_1()
+        .border_color(t.border)
+        .flex()
+        .flex_col()
+        .gap(px(8.))
+        .child(
+            div()
+                .text_xs()
+                .text_color(t.text_muted)
+                .child("Run “zest .” in Terminal to open the current folder as a workspace."),
+        )
+        .child(
+            div().child(
+                Button::new("install-zest-command")
+                    .secondary()
+                    .compact()
+                    .h(px(28.))
+                    .child("Install 'zest' command in PATH")
+                    .on_click(|_, _, cx| install_command(cx)),
+            ),
+        )
+}
+
+#[cfg(target_os = "macos")]
+fn install_command(cx: &mut App) {
+    use crate::platform::command_line::Installation;
+    use rfd::{AsyncMessageDialog, MessageButtons, MessageDialogResult};
+
+    struct Installing;
+    impl gpui_kit::Global for Installing {}
+    if cx.try_global::<Installing>().is_some() {
+        return;
+    }
+    cx.set_global(Installing);
+    cx.spawn(async move |cx| {
+        let result = async {
+            let plan = cx
+                .background_executor()
+                .spawn(async { Installation::detect() })
+                .await?;
+            let answer = AsyncMessageDialog::new()
+                .set_title("Install 'zest' command in PATH?")
+                .set_description(plan.description())
+                .set_buttons(MessageButtons::OkCancel)
+                .show()
+                .await;
+            if answer != MessageDialogResult::Ok {
+                return Ok(false);
+            }
+            cx.background_executor()
+                .spawn(async move { plan.install() })
+                .await?;
+            Ok::<_, anyhow::Error>(true)
+        }
+        .await;
+        cx.update(|cx| {
+            cx.remove_global::<Installing>();
+            match result {
+                Ok(true) => crate::notify::success(
+                    "Command Installed",
+                    "Open a new terminal and run zest .",
+                    cx,
+                ),
+                Ok(false) => {}
+                Err(error) => {
+                    crate::notify::error("Could Not Install Command", format!("{error:#}"), cx)
+                }
+            }
+        });
+    })
+    .detach();
 }
 
 fn render_recent_request_limit(

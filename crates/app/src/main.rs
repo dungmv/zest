@@ -2,6 +2,7 @@
 #![windows_subsystem = "windows"]
 
 mod app;
+mod cli;
 mod components;
 mod editor_scheme;
 mod env;
@@ -75,13 +76,29 @@ fn main() {
         }
     }
 
+    // Resolve relative paths before the platform event loop starts.
+    let initial = match cli::startup() {
+        Ok(cli::Launch::Restore) => None,
+        Ok(cli::Launch::Open(workspace)) => Some(workspace),
+        Ok(cli::Launch::Cancel) => return,
+        Err(error) => {
+            eprintln!("zest: {error:#}");
+            #[cfg(windows)]
+            rfd::MessageDialog::new()
+                .set_level(rfd::MessageLevel::Error)
+                .set_title("Could Not Open Workspace")
+                .set_description(format!("{error:#}"))
+                .show();
+            std::process::exit(1);
+        }
+    };
     let main_window = std::rc::Rc::new(std::cell::RefCell::new(MainWindow::Closed));
     let app = gpui_kit::application().with_assets(AllAssets);
 
     let reopen = main_window.clone();
     app.on_reopen(move |cx| {
         if cx.windows().is_empty() {
-            open_main_window(&reopen, None, false, cx);
+            open_main_window(&reopen, None, None, false, cx);
         }
         cx.activate(true);
     });
@@ -125,10 +142,10 @@ fn main() {
             KeyBinding::new("escape", DismissModal, None),
         ]);
 
-        open_main_window(&main_window, None, true, cx);
+        open_main_window(&main_window, None, initial, true, cx);
         platform::init_app_menu(
             std::rc::Rc::new(move |kind, cx| {
-                open_main_window(&main_window, Some(kind), false, cx);
+                open_main_window(&main_window, Some(kind), None, false, cx);
                 cx.activate(true);
             }),
             cx,
@@ -145,6 +162,7 @@ enum MainWindow {
 fn open_main_window(
     main_window: &std::rc::Rc<std::cell::RefCell<MainWindow>>,
     requested: Option<state::ModalKind>,
+    initial: Option<services::workspace_io::PreparedWorkspace>,
     check_updates: bool,
     cx: &mut App,
 ) {
@@ -172,8 +190,8 @@ fn open_main_window(
     drop(current);
 
     let main_window = main_window.clone();
-    let opening = gpui_kit::open_window(default_window_options(cx), cx, |window, cx| {
-        cx.new(|cx| AppView::new(window, cx))
+    let opening = gpui_kit::open_window(default_window_options(cx), cx, move |window, cx| {
+        cx.new(|cx| AppView::new(initial, window, cx))
     });
     cx.spawn(async move |cx| {
         let (_, view) = match opening.await {

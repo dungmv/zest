@@ -59,7 +59,7 @@ fn picker_filters_navigates_and_persists_removal(cx: &mut TestAppContext) {
         gpui_kit::component::init(cx);
         cx.bind_keys([KeyBinding::new("escape", DismissModal, None)]);
     });
-    let workspace = cx.new(|cx| WorkspaceState::new(settings, cx));
+    let workspace = cx.new(|cx| WorkspaceState::new(settings, None, cx));
     let modal = cx.new(|cx| {
         let mut state = ModalState::new();
         state.open(KIND, None, cx);
@@ -131,7 +131,7 @@ fn picker_filters_navigates_and_persists_removal(cx: &mut TestAppContext) {
     assert_eq!(saved.recent_workspaces, std::slice::from_ref(&active_path));
     cx.update(|_, cx| {
         assert_eq!(workspace.read(cx).workspace_path, other);
-        let restored = cx.new(|cx| WorkspaceState::new(saved, cx));
+        let restored = cx.new(|cx| WorkspaceState::new(saved, None, cx));
         assert_eq!(restored.read(cx).workspace_path, other);
         assert_eq!(restored.read(cx).recent_workspaces, [active_path]);
     });

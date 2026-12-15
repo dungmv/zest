@@ -17,12 +17,15 @@ pub struct AppState {
 }
 
 impl AppState {
-    pub fn new(cx: &mut App) -> Self {
+    pub fn new(
+        initial: Option<crate::services::workspace_io::PreparedWorkspace>,
+        cx: &mut App,
+    ) -> Self {
         let settings = crate::settings::AppSettings::load();
         if cx.try_global::<crate::settings::AppPreferences>().is_none() {
             cx.set_global(crate::settings::AppPreferences::from_settings(&settings));
         }
-        let workspace = cx.new(|cx| WorkspaceState::new(settings, cx));
+        let workspace = cx.new(|cx| WorkspaceState::new(settings, initial, cx));
         let (ws_dir, ws_store, ws_name) = {
             let ws = workspace.read(cx);
             (

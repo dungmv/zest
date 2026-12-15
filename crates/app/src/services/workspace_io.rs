@@ -105,28 +105,35 @@ pub(crate) fn inspect_workspace_drop(
     paths: &[PathBuf],
     current: &Path,
 ) -> anyhow::Result<WorkspaceDrop> {
-    use anyhow::Context as _;
-    use std::fs;
     let [path] = paths else {
         anyhow::bail!("Drop exactly one folder to open a workspace.");
     };
+    let (path, existing) = inspect_folder(path)?;
+    if path == current {
+        return Ok(WorkspaceDrop::Current);
+    }
+    if existing {
+        Ok(WorkspaceDrop::Existing(path))
+    } else {
+        Ok(WorkspaceDrop::Confirm(path))
+    }
+}
+
+pub(crate) fn inspect_folder(path: &Path) -> anyhow::Result<(PathBuf, bool)> {
+    use anyhow::Context as _;
+    use std::fs;
     let path = path
         .canonicalize()
         .with_context(|| format!("Cannot access {}", path.display()))?;
     anyhow::ensure!(
         fs::metadata(&path)?.is_dir(),
-        "Drop exactly one folder to open a workspace."
+        "Expected a folder: {}",
+        path.display()
     );
-    if path == current {
-        return Ok(WorkspaceDrop::Current);
-    }
     fs::read_dir(&path).with_context(|| format!("Cannot read {}", path.display()))?;
     // Constructing a store may clean stale temporary files, so defer it until opening.
-    if has_workspace_metadata(&path)? {
-        Ok(WorkspaceDrop::Existing(path))
-    } else {
-        Ok(WorkspaceDrop::Confirm(path))
-    }
+    let existing = has_workspace_metadata(&path)?;
+    Ok((path, existing))
 }
 
 fn has_workspace_metadata(path: &Path) -> anyhow::Result<bool> {
@@ -147,10 +154,12 @@ pub(crate) enum WorkspaceOpenMode {
     ConfirmedDrop,
 }
 
+pub(crate) type PreparedWorkspace = (PathBuf, Arc<dyn WorkspaceStore>);
+
 pub(crate) fn prepare_workspace(
     path: PathBuf,
     mode: WorkspaceOpenMode,
-) -> anyhow::Result<(PathBuf, Arc<dyn WorkspaceStore>)> {
+) -> anyhow::Result<PreparedWorkspace> {
     use anyhow::Context as _;
     let path = if matches!(
         mode,
@@ -158,7 +167,7 @@ pub(crate) fn prepare_workspace(
     ) {
         anyhow::ensure!(
             path.canonicalize()? == path,
-            "The dropped folder has changed."
+            "The selected folder has changed."
         );
         path
     } else {
