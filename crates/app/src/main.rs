@@ -75,14 +75,13 @@ fn main() {
         }
     }
 
-    let active_modal: platform::ActiveModalHandle = std::rc::Rc::new(std::cell::RefCell::new(None));
-
+    let main_window = std::rc::Rc::new(std::cell::RefCell::new(MainWindow::Closed));
     let app = gpui_kit::application().with_assets(AllAssets);
 
-    let active_modal_reopen = active_modal.clone();
+    let reopen = main_window.clone();
     app.on_reopen(move |cx| {
         if cx.windows().is_empty() {
-            open_main_window(&active_modal_reopen, cx);
+            open_main_window(&reopen, None, false, cx);
         }
         cx.activate(true);
     });
@@ -126,32 +125,77 @@ fn main() {
             KeyBinding::new("escape", DismissModal, None),
         ]);
 
-        let modal = open_main_window(&active_modal, cx);
-        services::UpdateService::new(modal).check_on_startup(cx);
-
-        let active_modal_menu = active_modal.clone();
+        open_main_window(&main_window, None, true, cx);
         platform::init_app_menu(
-            active_modal,
-            std::rc::Rc::new(move |cx| open_main_window(&active_modal_menu, cx)),
+            std::rc::Rc::new(move |kind, cx| {
+                open_main_window(&main_window, Some(kind), false, cx);
+                cx.activate(true);
+            }),
             cx,
         );
     });
 }
 
+enum MainWindow {
+    Closed,
+    Opening(Option<state::ModalKind>),
+    Open(WeakEntity<state::ModalState>),
+}
+
 fn open_main_window(
-    active_modal: &platform::ActiveModalHandle,
+    main_window: &std::rc::Rc<std::cell::RefCell<MainWindow>>,
+    requested: Option<state::ModalKind>,
+    check_updates: bool,
     cx: &mut App,
-) -> Entity<state::ModalState> {
-    let window_options = default_window_options(cx);
+) {
+    // Dock and menu actions can arrive while the native window is still opening.
+    let mut current = main_window.borrow_mut();
+    match &mut *current {
+        MainWindow::Opening(pending) => {
+            if requested.is_some() {
+                *pending = requested;
+            }
+            return;
+        }
+        MainWindow::Open(weak) => {
+            if let Some(modal) = weak.upgrade() {
+                drop(current);
+                if let Some(kind) = requested {
+                    modal.update(cx, |state, cx| state.open(kind, None, cx));
+                }
+                return;
+            }
+        }
+        MainWindow::Closed => {}
+    }
+    *current = MainWindow::Opening(requested);
+    drop(current);
 
-    let (_window, app_view) = gpui_kit::open_window(window_options, cx, |window, cx| {
+    let main_window = main_window.clone();
+    let opening = gpui_kit::open_window(default_window_options(cx), cx, |window, cx| {
         cx.new(|cx| AppView::new(window, cx))
+    });
+    cx.spawn(async move |cx| {
+        let (_, view) = match opening.await {
+            Ok(opened) => opened,
+            Err(error) => {
+                *main_window.borrow_mut() = MainWindow::Closed;
+                eprintln!("Failed to open main window: {error}");
+                return;
+            }
+        };
+        cx.update(|cx| {
+            let modal = view.read(cx).state.modal.clone();
+            let previous = main_window.replace(MainWindow::Open(modal.downgrade()));
+            if let MainWindow::Opening(Some(kind)) = previous {
+                modal.update(cx, |state, cx| state.open(kind, None, cx));
+            }
+            if check_updates {
+                services::UpdateService::new(modal).check_on_startup(cx);
+            }
+        });
     })
-    .expect("Failed to open main window");
-
-    let modal = app_view.read(cx).state.modal.clone();
-    *active_modal.borrow_mut() = Some(modal.downgrade());
-    modal
+    .detach();
 }
 
 #[cfg(test)]

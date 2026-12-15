@@ -4,9 +4,9 @@ use crate::services::GitService;
 use crate::state::CollectionState;
 use gpui_kit::component::input::{Copy, SelectAll};
 use gpui_kit::{
-    div, point, px, size, AppContext as _, Bounds, Entity, IntoElement, Modifiers, MouseButton,
+    div, point, px, size, AppContext as _, Entity, IntoElement, Modifiers, MouseButton,
     ParentElement, Render, ScrollDelta, ScrollEvent, Styled, TestAppContext, VisualTestContext,
-    Window, WindowBounds, WindowOptions,
+    Window,
 };
 use std::sync::Arc;
 use zest_core::git::{GitFileStatus, GitStatusItem};
@@ -106,24 +106,10 @@ fn commit_modal_virtualizes_1589_changes(cx: &mut TestAppContext) {
             "Test Workspace".into(),
         )
     });
-    let window = cx.update(|cx| {
-        gpui_kit::component::init(cx);
-        cx.open_window(
-            WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(Bounds::new(
-                    point(px(0.), px(0.)),
-                    size(px(1200.), px(800.)),
-                ))),
-                ..Default::default()
-            },
-            |_, cx| {
-                cx.new(|_| CommitModalHost {
-                    git: git.clone(),
-                    collection,
-                })
-            },
-        )
-        .unwrap()
+    cx.update(gpui_kit::component::init);
+    let window = cx.open_window(size(px(1200.), px(800.)), |_, _| CommitModalHost {
+        git: git.clone(),
+        collection,
     });
     let mut cx = VisualTestContext::from_window(window.into(), cx);
     cx.run_until_parked();

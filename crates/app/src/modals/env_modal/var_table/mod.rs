@@ -422,15 +422,11 @@ mod tests {
         let env_state = cx.new(|_| EnvironmentState::new(store.clone(), None));
         let modal_state = cx.new(|_| ModalState::default());
 
-        let window = cx.update(|cx| {
-            gpui_kit::component::init(cx);
-            let env_s = env_state.clone();
-            let mod_s = modal_state.clone();
-            cx.open_window(Default::default(), move |window, cx| {
-                let table = cx.new(|cx| EnvVarTable::new(window, env_s, mod_s, cx));
-                cx.new(|_| HostView { table })
-            })
-            .unwrap()
+        cx.update(gpui_kit::component::init);
+        let window = cx.add_window(|window, cx| {
+            let table =
+                cx.new(|cx| EnvVarTable::new(window, env_state.clone(), modal_state.clone(), cx));
+            HostView { table }
         });
         let mut vcx = VisualTestContext::from_window(window.into(), cx);
         let table = window

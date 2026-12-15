@@ -206,7 +206,7 @@ impl RenderOnce for OpenGitWorkspaceModal {
 #[cfg(all(test, debug_assertions))]
 mod tests {
     use super::*;
-    use gpui_kit::{Context, Modifiers, Render, TestAppContext, VisualTestContext, WindowOptions};
+    use gpui_kit::{Context, Modifiers, Render, TestAppContext, VisualTestContext};
     use std::sync::Arc;
     use zest_core::git::CloneCancellation;
     use zest_core::storage::FsWorkspaceStore;
@@ -242,18 +242,13 @@ mod tests {
             modal.open(ModalKind::OpenGitWorkspace, None, cx);
             modal
         });
-        let window = cx.update(|cx| {
-            gpui_kit::component::init(cx);
-            cx.open_window(WindowOptions::default(), |_, cx| {
-                cx.new(|cx| {
-                    cx.observe(&modal, |_, _, cx| cx.notify()).detach();
-                    ModalHost {
-                        workspace: workspace.clone(),
-                        modal: modal.clone(),
-                    }
-                })
-            })
-            .unwrap()
+        cx.update(gpui_kit::component::init);
+        let window = cx.add_window(|_, cx| {
+            cx.observe(&modal, |_, _, cx| cx.notify()).detach();
+            ModalHost {
+                workspace: workspace.clone(),
+                modal: modal.clone(),
+            }
         });
         let mut cx = VisualTestContext::from_window(window.into(), cx);
         cx.run_until_parked();

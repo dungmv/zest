@@ -6,31 +6,17 @@
 //! window holds focus.
 
 use crate::app::{HideApp, HideOtherApps, OpenAbout, OpenSettings, Quit, ShowAllApps};
-use crate::state::{ModalKind, ModalState};
+use crate::state::ModalKind;
 use gpui_kit::*;
-use std::cell::RefCell;
 use std::rc::Rc;
 
 const APP_NAME: &str = "Zest";
 
-pub type ActiveModalHandle = Rc<RefCell<Option<WeakEntity<ModalState>>>>;
-pub type ReopenWindowFn = Rc<dyn Fn(&mut App) -> Entity<ModalState>>;
-
-fn resolve_or_reopen_modal(
-    active_modal: &ActiveModalHandle,
-    reopen_window: &dyn Fn(&mut App) -> Entity<ModalState>,
-    cx: &mut App,
-) -> Entity<ModalState> {
-    active_modal
-        .borrow()
-        .as_ref()
-        .and_then(|weak| weak.upgrade())
-        .unwrap_or_else(|| reopen_window(cx))
-}
+pub type OpenModalFn = Rc<dyn Fn(ModalKind, &mut App)>;
 
 /// Registers menu keybindings, global action handlers, and installs the
 /// application menu bar.
-pub fn init_app_menu(active_modal: ActiveModalHandle, reopen_window: ReopenWindowFn, cx: &mut App) {
+pub fn init_app_menu(open_modal: OpenModalFn, cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("cmd-q", Quit, None),
         KeyBinding::new("cmd-h", HideApp, None),
@@ -38,19 +24,10 @@ pub fn init_app_menu(active_modal: ActiveModalHandle, reopen_window: ReopenWindo
     ]);
 
     cx.on_action({
-        let active_modal = active_modal.clone();
-        let reopen_window = reopen_window.clone();
-        move |_: &OpenAbout, cx| {
-            let modal = resolve_or_reopen_modal(&active_modal, reopen_window.as_ref(), cx);
-            modal.update(cx, |state, cx| state.open(ModalKind::About, None, cx));
-            cx.activate(true);
-        }
+        let open_modal = open_modal.clone();
+        move |_: &OpenAbout, cx| open_modal(ModalKind::About, cx)
     });
-    cx.on_action(move |_: &OpenSettings, cx| {
-        let modal = resolve_or_reopen_modal(&active_modal, reopen_window.as_ref(), cx);
-        modal.update(cx, |state, cx| state.open(ModalKind::Settings, None, cx));
-        cx.activate(true);
-    });
+    cx.on_action(move |_: &OpenSettings, cx| open_modal(ModalKind::Settings, cx));
     cx.on_action(|_: &HideApp, cx| cx.hide());
     cx.on_action(|_: &HideOtherApps, cx| cx.hide_other_apps());
     cx.on_action(|_: &ShowAllApps, cx| cx.unhide_other_apps());
