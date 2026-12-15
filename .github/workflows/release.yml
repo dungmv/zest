@@ -137,7 +137,7 @@ jobs:
             throw "Inno Setup installation failed with exit code $($Install.ExitCode)"
           }
 
-      - name: Package portable ZIP and installer (Windows)
+      - name: Package installer and portable ZIPs (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -146,13 +146,15 @@ jobs:
           $Version = $env:RELEASE_TAG.TrimStart('v', 'V')
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           $Dist = (Resolve-Path -LiteralPath dist).Path
-          Compress-Archive -LiteralPath $Binary -DestinationPath (Join-Path $Dist "$PackageName.zip")
+          Compress-Archive -LiteralPath $Binary -DestinationPath (Join-Path $Dist "$PackageName-portable.zip")
 
           $Compiler = Join-Path $env:RUNNER_TEMP 'inno-setup/ISCC.exe'
-          & $Compiler "/DZestBinary=$Binary" "/DZestVersion=$Version" "/O$Dist" "/F$PackageName-setup" 'packaging/windows/zest.iss'
-          if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $Dist "$PackageName-setup.exe") -PathType Leaf)) {
+          $Installer = Join-Path $env:RUNNER_TEMP "$PackageName-setup.exe"
+          & $Compiler "/DZestBinary=$Binary" "/DZestVersion=$Version" "/O$env:RUNNER_TEMP" "/F$PackageName-setup" 'packaging/windows/zest.iss'
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $Installer -PathType Leaf)) {
             throw "Failed to build the Zest installer (ISCC exit code $LASTEXITCODE)"
           }
+          Compress-Archive -LiteralPath $Installer -DestinationPath (Join-Path $Dist "$PackageName.zip")
 
       - name: Assemble app bundle (macOS)
         if: runner.os == 'macOS'
