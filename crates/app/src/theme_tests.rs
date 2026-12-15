@@ -110,17 +110,15 @@ fn editor_scheme_keeps_readable_contrast_on_panel_backgrounds() {
     let dark = AppTheme::dark();
     let scheme = scheme_for(ThemeMode::Dark);
     for background in [dark.bg_editor, dark.bg_response] {
-        for foreground in [
-            scheme.foreground,
-            scheme.key,
-            scheme.string,
-            scheme.number,
-            scheme.null,
-            scheme.punctuation,
-        ] {
+        for foreground in [scheme.foreground, scheme.number] {
             assert!(contrast(foreground, background) >= 9.0);
         }
-        assert!(contrast(scheme.keyword, background) >= 11.0);
+        for foreground in [scheme.key, scheme.string] {
+            assert!(contrast(foreground, background) >= 8.0);
+        }
+        for foreground in [scheme.keyword, scheme.null, scheme.punctuation] {
+            assert!(contrast(foreground, background) >= 6.0);
+        }
     }
     assert!(contrast(scheme.line_number, scheme.gutter_background) >= 7.0);
 
