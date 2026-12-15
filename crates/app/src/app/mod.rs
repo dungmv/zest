@@ -2,6 +2,7 @@ pub mod actions;
 pub mod inspector_displays;
 pub mod modals;
 pub mod subscriptions;
+mod workspace_drop;
 pub mod workspace_event_handler;
 
 pub use actions::*;
@@ -474,7 +475,7 @@ impl Render for AppView {
                     .child(workspace_content),
             );
 
-        attach_modal_overlays(
+        let root = attach_modal_overlays(
             root,
             ModalOverlayEntities {
                 workspace_state: &ws_entity,
@@ -488,6 +489,7 @@ impl Render for AppView {
                 env_var_table: &self.env_var_table,
             },
             cx,
-        )
+        );
+        workspace_drop::attach(root, ws_entity)
     }
 }

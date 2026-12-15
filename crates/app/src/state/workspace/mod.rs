@@ -103,6 +103,60 @@ impl WorkspaceState {
         cx.notify();
     }
 
+    pub(crate) fn open_dropped_workspace(
+        &mut self,
+        paths: &[PathBuf],
+        window: &gpui_kit::Window,
+        cx: &mut Context<Self>,
+    ) {
+        use gpui_kit::{PromptButton, PromptLevel};
+        use workspace_io::WorkspaceDrop;
+
+        let current = self.workspace_path.clone();
+        let paths = paths.to_vec();
+        self.open_task = Some(cx.spawn_in(window, async move |this, cx| {
+            let inspection = cx
+                .background_executor()
+                .spawn(async move { workspace_io::inspect_workspace_drop(&paths, &current) })
+                .await;
+            let request = match inspection {
+                Ok(WorkspaceDrop::Current) => return,
+                Ok(WorkspaceDrop::Confirm(path)) => {
+                    let detail = format!(
+                        "Zest will create workspace.yaml, collections, environments and local settings in this folder:\n\n{}",
+                        path.display()
+                    );
+                    let answer = cx
+                        .prompt(
+                            PromptLevel::Info,
+                            "Create a Zest workspace here?",
+                            Some(&detail),
+                            &[PromptButton::ok("Create & Open"), PromptButton::cancel("Cancel")],
+                        )
+                        .await;
+                    if !matches!(answer, Ok(0)) {
+                        return;
+                    }
+                    Ok((path, WorkspaceOpenMode::ConfirmedDrop))
+                }
+                Ok(WorkspaceDrop::Existing(path)) => Ok((path, WorkspaceOpenMode::Dropped)),
+                Err(error) => Err(error),
+            };
+            let result = match request {
+                Ok((path, mode)) => cx
+                    .background_executor()
+                    .spawn(async move { workspace_io::prepare_workspace(path, mode) })
+                    .await,
+                Err(error) => Err(error),
+            };
+            let _ = this.update(cx, |state, cx| match result {
+                Ok((path, store)) if path != state.workspace_path => state.request_workspace_switch(path, store, cx),
+                Ok(_) => {}
+                Err(error) => crate::notify::error("Could Not Open Workspace", format!("{error:#}"), cx),
+            });
+        }));
+    }
+
     pub fn open_workspace(&mut self, path: PathBuf, cx: &mut Context<Self>) {
         self.prepare_workspace(path, WorkspaceOpenMode::Open, cx);
     }

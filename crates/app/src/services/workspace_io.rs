@@ -94,20 +94,97 @@ pub(crate) fn startup_workspace(settings: &AppSettings) -> (PathBuf, bool) {
     (path.canonicalize().unwrap_or(path), false)
 }
 
+#[derive(Debug, PartialEq)]
+pub(crate) enum WorkspaceDrop {
+    Current,
+    Existing(PathBuf),
+    Confirm(PathBuf),
+}
+
+pub(crate) fn inspect_workspace_drop(
+    paths: &[PathBuf],
+    current: &Path,
+) -> anyhow::Result<WorkspaceDrop> {
+    use anyhow::Context as _;
+    use std::fs;
+    let [path] = paths else {
+        anyhow::bail!("Drop exactly one folder to open a workspace.");
+    };
+    let path = path
+        .canonicalize()
+        .with_context(|| format!("Cannot access {}", path.display()))?;
+    anyhow::ensure!(
+        fs::metadata(&path)?.is_dir(),
+        "Drop exactly one folder to open a workspace."
+    );
+    if path == current {
+        return Ok(WorkspaceDrop::Current);
+    }
+    fs::read_dir(&path).with_context(|| format!("Cannot read {}", path.display()))?;
+    // Constructing a store may clean stale temporary files, so defer it until opening.
+    if has_workspace_metadata(&path)? {
+        Ok(WorkspaceDrop::Existing(path))
+    } else {
+        Ok(WorkspaceDrop::Confirm(path))
+    }
+}
+
+fn has_workspace_metadata(path: &Path) -> anyhow::Result<bool> {
+    use anyhow::Context as _;
+    match std::fs::symlink_metadata(path.join("workspace.yaml")) {
+        Ok(info) if info.is_file() => Ok(true),
+        Ok(_) => anyhow::bail!("workspace.yaml must be a regular file."),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(error).context("Cannot inspect workspace.yaml"),
+    }
+}
+
 pub(crate) enum WorkspaceOpenMode {
     Open,
     Recent,
     New(String),
+    Dropped,
+    ConfirmedDrop,
 }
 
 pub(crate) fn prepare_workspace(
     path: PathBuf,
     mode: WorkspaceOpenMode,
 ) -> anyhow::Result<(PathBuf, Arc<dyn WorkspaceStore>)> {
-    let path = path.canonicalize().unwrap_or(path);
+    use anyhow::Context as _;
+    let path = if matches!(
+        mode,
+        WorkspaceOpenMode::Dropped | WorkspaceOpenMode::ConfirmedDrop
+    ) {
+        anyhow::ensure!(
+            path.canonicalize()? == path,
+            "The dropped folder has changed."
+        );
+        path
+    } else {
+        path.canonicalize().unwrap_or(path)
+    };
     let store = Arc::new(FsWorkspaceStore::new(&path));
     let metadata = path.join("workspace.yaml");
     match mode {
+        WorkspaceOpenMode::Dropped | WorkspaceOpenMode::ConfirmedDrop => {
+            // The folder may have changed while the confirmation dialog was open.
+            if has_workspace_metadata(&path)? {
+                store
+                    .load_workspace_meta()
+                    .context("Cannot read workspace.yaml")?;
+            } else {
+                anyhow::ensure!(
+                    matches!(mode, WorkspaceOpenMode::ConfirmedDrop),
+                    "workspace.yaml is no longer present."
+                );
+                anyhow::ensure!(
+                    !path.join("environments/local.yaml").try_exists()?,
+                    "Cannot initialize this folder without replacing environments/local.yaml."
+                );
+                store.init_workspace(workspace_folder_name(&path))?;
+            }
+        }
         WorkspaceOpenMode::Recent if !metadata.is_file() => {
             anyhow::bail!("Workspace no longer exists at {}", path.display());
         }
