@@ -36,119 +36,41 @@ pub(super) fn render_settings_menu(
             let modal_about = modal_s.clone();
             let modal_updates = modal_s.clone();
 
-            let menu = menu
-                .item(
-                    PopupMenuItem::new("Settings...")
-                        .icon(IconName::Settings)
-                        .on_click(move |_, _, cx| {
-                            modal_app_settings.update(cx, |state, cx| {
-                                state.open(ModalKind::Settings, None, cx);
-                            });
-                        }),
-                )
-                .item(
-                    PopupMenuItem::new("About Zest")
-                        .icon(IconName::Info)
-                        .on_click(move |_, _, cx| {
-                            modal_about.update(cx, |state, cx| {
-                                state.open(ModalKind::About, None, cx);
-                            });
-                        }),
-                )
-                .item(
-                    PopupMenuItem::new("Check for Updates")
-                        .icon(IconName::CloudDownload)
-                        .on_click(move |_, _, cx| {
-                            UpdateService::new(modal_updates.clone()).check_from_titlebar(cx);
-                        }),
-                )
-                .separator()
-                .item(
-                    PopupMenuItem::new("Workspace Settings...")
-                        .icon(IconName::Settings)
-                        .on_click(move |_, _, cx| {
-                            modal_settings.update(cx, |state, cx| {
-                                state.open(
-                                    ModalKind::WorkspaceSetting,
-                                    Some(ModalPayload::WorkspaceSetting(
-                                        WorkspaceSettingTarget::Workspace,
-                                    )),
-                                    cx,
-                                );
-                            });
-                        }),
-                )
-                .item(
-                    PopupMenuItem::new("Open Folder")
-                        .icon(IconName::FolderOpen)
-                        .on_click(move |_, _, cx| {
-                            ws_folder.update(cx, |state, cx| {
-                                state.open_workspace_folder(cx);
-                            });
-                        }),
-                )
-                .item(
-                    PopupMenuItem::new("Import...")
-                        .icon(IconName::Download)
-                        .on_click(move |_, _, cx| {
-                            modal_import.update(cx, |state, cx| {
-                                state.open(
-                                    ModalKind::Import,
-                                    Some(ModalPayload::Import {
-                                        target_folder_rel: None,
-                                    }),
-                                    cx,
-                                );
-                            });
-                        }),
-                )
-                .item(
-                    PopupMenuItem::new("Export OpenAPI...")
-                        .icon(IconName::Upload)
-                        .on_click(move |_, _, cx| {
-                            modal_export.update(cx, |state, cx| {
-                                state.open(ModalKind::Export, None, cx);
-                            });
-                        }),
-                )
-                .separator()
-                .item(
-                    PopupMenuItem::new("Open Workspace...")
-                        .icon(IconName::Folder)
-                        .on_click(move |_, _, cx| {
-                            let ws_open = ws_open.clone();
-                            cx.spawn(async move |cx| {
-                                if let Some(folder) =
-                                    rfd::AsyncFileDialog::new().pick_folder().await
-                                {
-                                    let folder = folder.path().to_path_buf();
-                                    ws_open.update(cx, |state, cx| {
-                                        state.open_workspace(folder, cx);
-                                    });
-                                }
-                            })
-                            .detach();
-                        }),
-                )
-                .item(
-                    PopupMenuItem::new("Open Workspace from Git...")
-                        .icon(IconName::Download)
-                        .on_click(move |_, _, cx| {
-                            modal_open_git.update(cx, |state, cx| {
-                                state.open(ModalKind::OpenGitWorkspace, None, cx);
-                            });
-                        }),
-                )
-                .item(
-                    PopupMenuItem::new("Open Recent…")
-                        .icon(IconName::Clock)
-                        .on_click(move |_, _, cx| {
-                            modal_recent.update(cx, |state, cx| {
-                                state.open(ModalKind::RecentWorkspaces, None, cx);
-                            });
-                        }),
-                );
             menu.item(
+                PopupMenuItem::new("Open Workspace...")
+                    .icon(IconName::Folder)
+                    .on_click(move |_, _, cx| {
+                        let ws_open = ws_open.clone();
+                        cx.spawn(async move |cx| {
+                            if let Some(folder) = rfd::AsyncFileDialog::new().pick_folder().await {
+                                let folder = folder.path().to_path_buf();
+                                ws_open.update(cx, |state, cx| {
+                                    state.open_workspace(folder, cx);
+                                });
+                            }
+                        })
+                        .detach();
+                    }),
+            )
+            .item(
+                PopupMenuItem::new("Open Workspace from Git...")
+                    .icon(IconName::Download)
+                    .on_click(move |_, _, cx| {
+                        modal_open_git.update(cx, |state, cx| {
+                            state.open(ModalKind::OpenGitWorkspace, None, cx);
+                        });
+                    }),
+            )
+            .item(
+                PopupMenuItem::new("Open Recent…")
+                    .icon(IconName::Clock)
+                    .on_click(move |_, _, cx| {
+                        modal_recent.update(cx, |state, cx| {
+                            state.open(ModalKind::RecentWorkspaces, None, cx);
+                        });
+                    }),
+            )
+            .item(
                 PopupMenuItem::new("New Workspace...")
                     .icon(IconName::FolderPlus)
                     .on_click(move |_, _, cx| {
@@ -167,6 +89,81 @@ pub(super) fn render_settings_menu(
                             }
                         })
                         .detach();
+                    }),
+            )
+            .separator()
+            .item(
+                PopupMenuItem::new("Workspace Settings...")
+                    .icon(IconName::Settings)
+                    .on_click(move |_, _, cx| {
+                        modal_settings.update(cx, |state, cx| {
+                            state.open(
+                                ModalKind::WorkspaceSetting,
+                                Some(ModalPayload::WorkspaceSetting(
+                                    WorkspaceSettingTarget::Workspace,
+                                )),
+                                cx,
+                            );
+                        });
+                    }),
+            )
+            .item(
+                PopupMenuItem::new("Open Folder")
+                    .icon(IconName::FolderOpen)
+                    .on_click(move |_, _, cx| {
+                        ws_folder.update(cx, |state, cx| {
+                            state.open_workspace_folder(cx);
+                        });
+                    }),
+            )
+            .item(
+                PopupMenuItem::new("Import...")
+                    .icon(IconName::Download)
+                    .on_click(move |_, _, cx| {
+                        modal_import.update(cx, |state, cx| {
+                            state.open(
+                                ModalKind::Import,
+                                Some(ModalPayload::Import {
+                                    target_folder_rel: None,
+                                }),
+                                cx,
+                            );
+                        });
+                    }),
+            )
+            .item(
+                PopupMenuItem::new("Export OpenAPI...")
+                    .icon(IconName::Upload)
+                    .on_click(move |_, _, cx| {
+                        modal_export.update(cx, |state, cx| {
+                            state.open(ModalKind::Export, None, cx);
+                        });
+                    }),
+            )
+            .separator()
+            .item(
+                PopupMenuItem::new("Settings...")
+                    .icon(IconName::Settings)
+                    .on_click(move |_, _, cx| {
+                        modal_app_settings.update(cx, |state, cx| {
+                            state.open(ModalKind::Settings, None, cx);
+                        });
+                    }),
+            )
+            .item(
+                PopupMenuItem::new("About Zest")
+                    .icon(IconName::Info)
+                    .on_click(move |_, _, cx| {
+                        modal_about.update(cx, |state, cx| {
+                            state.open(ModalKind::About, None, cx);
+                        });
+                    }),
+            )
+            .item(
+                PopupMenuItem::new("Check for Updates")
+                    .icon(IconName::CloudDownload)
+                    .on_click(move |_, _, cx| {
+                        UpdateService::new(modal_updates.clone()).check_from_titlebar(cx);
                     }),
             )
         })
