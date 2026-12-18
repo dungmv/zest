@@ -373,6 +373,7 @@ fn render_recent_request_limit(
 
     div()
         .w_full()
+        .min_w_0()
         .p(px(12.))
         .rounded(px(6.))
         .bg(t.bg_app)
@@ -384,6 +385,8 @@ fn render_recent_request_limit(
         .gap(px(16.))
         .child(
             div()
+                .flex_1()
+                .min_w_0()
                 .flex()
                 .flex_col()
                 .gap(px(3.))
