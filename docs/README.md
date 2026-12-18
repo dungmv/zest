@@ -9,22 +9,15 @@
 
 ## 📑 Mục lục tài liệu thiết kế (Documentation Index)
 
-Thư mục `docs/` này bao gồm toàn bộ thiết kế chi tiết, kiến trúc kỹ thuật và kế hoạch thực thi để đưa Zest đạt mức tương đương Postman & Insomnia:
+Zest áp dụng **Spec-Driven Development**. Trước khi viết mã, xác định hành vi mong đợi và tiêu chí nghiệm thu trong [đặc tả theo nhóm tính năng](./specs/README.md). Dùng các tiêu chí đó để chia việc và kiểm tra kết quả theo [quy trình trong AGENTS.md](../AGENTS.md#4-spec-driven-development).
 
-| Tài liệu | Nội dung chính |
+| Tài liệu | Khi nào sử dụng |
 |---|---|
-| [**roadmap.md**](./roadmap.md) | Lộ trình phát triển 7 giai đoạn từ Phase 0 (Foundation) đến Phase 6 (Automation Suite) |
-| [**technical-debt.md**](./technical-debt.md) | Danh mục nợ kỹ thuật tập trung: SL-001..SL-006, PERF, CC, TD, Kiến trúc LRU Cache, State decoupling |
-| [**specs/00-core-http-foundation.md**](./specs/00-core-http-foundation.md) | Giai đoạn 0: Nền tảng cốt lõi — Gửi HTTP Request, timing breakdown, xem response, File storage |
-| [**specs/01-import-export-compatibility.md**](./specs/01-import-export-compatibility.md) | Chuẩn tương thích: Import/Export Postman v2.1, OpenAPI 3.0/3.1, cURL, HAR, Bruno |
-| [**specs/02-scripting-and-testing-engine.md**](./specs/02-scripting-and-testing-engine.md) | Pre-request Script, Test Script, Request Chaining (lấy token nhét vào env), JS Sandbox |
-| [**specs/03-protocols-graphql-websocket-grpc.md**](./specs/03-protocols-graphql-websocket-grpc.md) | Mở rộng giao thức: GraphQL (Introspection, Explorer), WebSocket (real-time stream), SSE, gRPC |
-| [**specs/04-advanced-auth-and-inheritance.md**](./specs/04-advanced-auth-and-inheritance.md) | OAuth 2.0 (PKCE, Refresh Token), AWS SigV4, mTLS Certs, Kế thừa Auth từ Folder/Workspace |
-| [**specs/05-git-sync-and-collaboration.md**](./specs/05-git-sync-and-collaboration.md) | Mở workspace từ Git repo, quản lý nhánh, commit, push/pull và so sánh thay đổi API |
-| [**specs/06-developer-tools-codegen-diff-docs.md**](./specs/06-developer-tools-codegen-diff-docs.md) | JSONPath Filter, Dynamic Fake Vars (`{{$uuid}}`), API Docs Generator |
-| [**specs/07-ui-ux-enhancements.md**](./specs/07-ui-ux-enhancements.md) | Single-active Request & History Navigation, Preview ảnh/HTML, Cookie Manager nâng cao, Theme |
-| [**specs/08-collection-runner-and-testing-suite.md**](./specs/08-collection-runner-and-testing-suite.md) | Collection Runner, Data-Driven CSV/JSON, Headless CLI (Newman alt), Mock Server, Benchmark |
-| [**specs/09-phase1-implementation-notes.md**](./specs/09-phase1-implementation-notes.md) | Giai đoạn 1 (Hoàn thành): Scripting QuickJS (`rquickjs`), Pre-request/Tests, Request Chaining, Faker |
+| [Lộ trình](./roadmap.md) | Xác định thứ tự ưu tiên và giai đoạn phát triển |
+| [Danh mục tính năng](./specs/README.md) | Mở `spec.md`, `plan.md` và `tasks.md` trong cùng thư mục `specs/NNN-<feature>/` |
+| [Skill `$sdd`](../.agents/skills/sdd/SKILL.md) | Khởi tạo đặc tả, kế hoạch và công việc cho tính năng mới |
+| [Lịch sử các vòng triển khai](./archive/README.md) · [Ghi chú Phase 1](./archive/phase1-implementation-notes.md) | Đối chiếu quyết định và kết quả cũ |
+| [Nợ kỹ thuật](./technical-debt.md) | Theo dõi vấn đề kỹ thuật và tình trạng xử lý |
 
 ---
 

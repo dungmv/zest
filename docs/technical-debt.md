@@ -6,7 +6,7 @@
 
 ## 1. Nợ kỹ thuật đang mở
 
-Đợt xử lý ngày **27/11/2026** đã đóng TD-501 đến TD-508. Kết quả kiểm chứng và các giới hạn mới được ghi trong [plan xử lý](plans/2026112702-technical-debt-remediation.md#kết-quả).
+Đợt xử lý ngày **27/11/2026** đã đóng TD-501 đến TD-508. Kết quả kiểm chứng và các giới hạn mới được ghi trong [plan xử lý](specs/022-technical-debt-remediation/plan.md#kết-quả).
 
 ---
 

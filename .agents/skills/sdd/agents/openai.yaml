@@ -1,0 +1,4 @@
+interface:
+  display_name: "SDD"
+  short_description: "Tạo và triển khai tính năng Zest theo Spec Kit"
+  default_prompt: "Dùng $sdd để tạo đặc tả, kế hoạch và danh sách công việc cho tính năng mới của Zest."

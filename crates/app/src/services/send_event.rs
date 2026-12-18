@@ -1,6 +1,6 @@
 //! Unified send event channel shared by the HTTP, WebSocket and gRPC engines.
 //!
-//! Every engine emits the same [`SendEvent`] shape over an unbounded tokio
+//! Every engine emits the same [`SendEvent`] shape over a bounded Tokio
 //! channel; the Runner pump running on the GPUI thread is the single
 //! consumer.
 

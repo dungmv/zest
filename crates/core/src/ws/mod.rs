@@ -1,8 +1,8 @@
 //! WebSocket client engine built on `tokio-tungstenite`.
 //!
 //! A connection is a long-lived background task pair (reader + writer) that
-//! streams [`WsEvent`]s to the UI through an unbounded channel, mirroring the
-//! sketches in `docs/specs/03-protocols-graphql-websocket-grpc.md`.
+//! streams [`WsEvent`]s to the app service through a bounded channel.
+//! See `docs/specs/004-protocols-graphql-websocket-grpc/plan.md`.
 
 mod client;
 mod types;

@@ -36,7 +36,7 @@ Tài liệu này xác định lộ trình phát triển toàn diện của **Zes
 ---
 
 ## 🎯 Giai đoạn 1: Scripting, Tự động hóa & Request Chaining (Scripting & Automation Engine) — ✅ Đã hoàn thành (Implemented & Tested)
-*Mục tiêu: Đạt được tính năng cốt lõi tạo nên sức mạnh của Postman: chạy script tiền xử lý, kiểm thử response và tự động truyền token giữa các request. (Xem chi tiết tại [specs/09-phase1-implementation-notes.md](./specs/09-phase1-implementation-notes.md))*
+*Mục tiêu: Đạt được tính năng cốt lõi tạo nên sức mạnh của Postman: chạy script tiền xử lý, kiểm thử response và tự động truyền token giữa các request. (Xem chi tiết tại [archive/phase1-implementation-notes.md](./archive/phase1-implementation-notes.md))*
 
 1. **Embedded Scripting Runtime (`rquickjs` QuickJS C bindings):**
    - Tích hợp engine QuickJS siêu nhẹ qua `rquickjs`, khởi tạo context < 0.5ms độc lập cho mỗi request.
