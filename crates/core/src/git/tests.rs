@@ -39,6 +39,30 @@ fn test_git_branches_in_current_repo() {
 }
 
 #[test]
+fn status_preserves_request_paths_after_staging_and_rename() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    git_init(root).unwrap();
+    let path = "collections/Đăng nhập/New Request.yaml";
+    std::fs::create_dir_all(root.join(path).parent().unwrap()).unwrap();
+    std::fs::write(root.join(path), "name: Login").unwrap();
+    assert_eq!(git_status(root).unwrap().untracked_files[0].path, path);
+    git_stage_file(root, path).unwrap();
+    assert_eq!(git_status(root).unwrap().staged_files[0].path, path);
+
+    run_git_cmd(root, &["config", "user.name", "Test Runner"]).unwrap();
+    run_git_cmd(root, &["config", "user.email", "test@example.com"]).unwrap();
+    run_git_cmd(root, &["config", "status.renames", "true"]).unwrap();
+    git_commit(root, "Add request").unwrap();
+    let renamed = "collections/Login Request.yaml";
+    run_git_cmd(root, &["mv", path, renamed]).unwrap();
+    let status = git_status(root).unwrap();
+    assert_eq!(status.staged_files.len(), 1);
+    assert_eq!(status.staged_files[0].path, renamed);
+    assert!(status.unstaged_files.is_empty());
+}
+
+#[test]
 fn test_git_operations_lifecycle() {
     let temp_dir = std::env::temp_dir().join(format!(
         "test_git_lifecycle_{}",

@@ -98,6 +98,7 @@ pub enum CollectionEvent {
         req_ids: Option<Vec<String>>,
     },
     ImportApplied(Vec<String>),
+    RequestCreated,
     RequestDeleted(String),
     RequestContentModified(String),
     /// A saved example of `req_id` was renamed.
@@ -139,6 +140,7 @@ impl fmt::Debug for CollectionEvent {
                 .field("req_ids", req_ids)
                 .finish(),
             Self::ImportApplied(names) => f.debug_tuple("ImportApplied").field(names).finish(),
+            Self::RequestCreated => f.write_str("RequestCreated"),
             Self::RequestDeleted(id) => f.debug_tuple("RequestDeleted").field(id).finish(),
             Self::RequestContentModified(id) => {
                 f.debug_tuple("RequestContentModified").field(id).finish()
@@ -190,6 +192,7 @@ impl PartialEq for CollectionEvent {
             ) => a == b && Arc::ptr_eq(sa, sb),
             (Self::IdsRemapped(a), Self::IdsRemapped(b)) => a == b,
             (Self::ImportApplied(a), Self::ImportApplied(b)) => a == b,
+            (Self::RequestCreated, Self::RequestCreated) => true,
             (Self::RequestDeleted(a), Self::RequestDeleted(b))
             | (Self::RequestContentModified(a), Self::RequestContentModified(b)) => a == b,
             (Self::RequestsReloaded { req_ids: a }, Self::RequestsReloaded { req_ids: b }) => {

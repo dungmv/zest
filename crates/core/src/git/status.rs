@@ -62,7 +62,7 @@ pub struct GitStatusResult {
     pub untracked_files: Vec<GitStatusItem>,
 }
 
-/// Parse git status --porcelain=v1 -b
+/// Read NUL-delimited paths so Git never quotes spaces or escapes Unicode.
 pub fn git_status(repo_dir: &Path) -> Result<GitStatusResult> {
     let root = match find_git_root(repo_dir) {
         Some(r) => r,
@@ -75,7 +75,7 @@ pub fn git_status(repo_dir: &Path) -> Result<GitStatusResult> {
         }
     };
 
-    let output = run_git_cmd(&root, &["status", "--porcelain=v1", "-b", "-uall"])?;
+    let output = run_git_cmd(&root, &["status", "--porcelain=v1", "-b", "-uall", "-z"])?;
     let mut res = GitStatusResult {
         is_repo: true,
         branch: "HEAD".to_string(),
@@ -87,7 +87,8 @@ pub fn git_status(repo_dir: &Path) -> Result<GitStatusResult> {
         untracked_files: Vec::new(),
     };
 
-    for line in output.lines() {
+    let mut records = output.split_terminator('\0');
+    while let Some(line) = records.next() {
         if line.is_empty() {
             continue;
         }
@@ -142,10 +143,13 @@ pub fn git_status(repo_dir: &Path) -> Result<GitStatusResult> {
             continue;
         }
 
-        let chars: Vec<char> = line.chars().collect();
-        let index_code = chars[0];
-        let work_code = chars[1];
-        let path = line[3..].trim().to_string();
+        let index_code = line.as_bytes()[0] as char;
+        let work_code = line.as_bytes()[1] as char;
+        let path = line[3..].to_string();
+        // With -z the destination comes first, followed by the old path.
+        if matches!(index_code, 'R' | 'C') || matches!(work_code, 'R' | 'C') {
+            records.next();
+        }
 
         // Untracked
         if index_code == '?' && work_code == '?' {

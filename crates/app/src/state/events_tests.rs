@@ -26,6 +26,32 @@ fn test_collection(tag: &str) -> (PathBuf, Arc<FsWorkspaceStore>, CollectionStat
 }
 
 #[gpui_kit::test]
+fn create_and_duplicate_emit_request_created_after_insert(cx: &mut TestAppContext) {
+    let (dir, _store, state) = test_collection("create-req");
+    let col = cx.new(|_| state);
+    let counts = Rc::new(RefCell::new(Vec::new()));
+    let recorded = counts.clone();
+    let _listener = cx.new(|cx| {
+        cx.subscribe(&col, move |_, col, event: &CollectionEvent, cx| {
+            if matches!(event, CollectionEvent::RequestCreated) {
+                recorded.borrow_mut().push(col.read(cx).requests().len());
+            }
+        })
+        .detach();
+        Listener
+    });
+    col.update(cx, |col, cx| {
+        col.create_request(None, Protocol::Http, cx, |_, _| {});
+    });
+    cx.run_until_parked();
+    let id = col.read_with(cx, |col, _| col.requests()[0].id.clone());
+    col.update(cx, |col, cx| col.duplicate_request(&id, cx, |_, _| {}));
+    cx.run_until_parked();
+    assert_eq!(*counts.borrow(), [1, 2]);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[gpui_kit::test]
 fn test_rename_request_emits_single_ids_remapped_event(cx: &mut TestAppContext) {
     let (dir, _store, mut col_raw) = test_collection("rename-req");
     let req = col_raw.create_request_internal(None, Protocol::Http);

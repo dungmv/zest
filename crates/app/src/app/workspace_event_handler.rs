@@ -190,10 +190,16 @@ pub fn handle_collection_event(
                 collection.set_workspace_scope(name, meta.headers.clone(), meta.auth.clone(), cx);
             });
         }
+        // The watcher filters our own writes. Refresh after creation and
+        // again if inline rename changes the path Git uses for the request.
+        CollectionEvent::RequestCreated => {
+            this.state.git.update(cx, |git, cx| git.refresh_status(cx));
+        }
         CollectionEvent::IdsRemapped(pairs) => {
             if pairs.is_empty() {
                 return;
             }
+            this.state.git.update(cx, |git, cx| git.refresh_status(cx));
 
             // 1. Rename requests in response state / cache
             this.state.response.update(cx, |resp, _cx| {

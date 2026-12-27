@@ -64,6 +64,7 @@ impl CollectionState {
             move |store| collection_io::create_request(store, target.as_deref(), protocol),
             move |state, (id, file), cx| {
                 let item = state.insert_request(id, folder, file, None);
+                cx.emit(CollectionEvent::RequestCreated);
                 cx.notify();
                 on_created(item, cx);
             },
@@ -104,6 +105,7 @@ impl CollectionState {
             move |store| collection_io::duplicate_request(store, target.as_deref(), file),
             move |state, (id, file), cx| {
                 let duplicate = state.insert_request(id, folder, file, status);
+                cx.emit(CollectionEvent::RequestCreated);
                 cx.notify();
                 on_created(duplicate, cx);
             },
