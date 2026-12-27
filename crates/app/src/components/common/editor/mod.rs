@@ -37,3 +37,6 @@ fn clamp_char_boundary_right(s: &str, mut idx: usize) -> usize {
     }
     idx
 }
+
+#[cfg(test)]
+mod tests;

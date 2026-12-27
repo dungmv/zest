@@ -8,8 +8,8 @@ use gpui_kit::{Context, HighlightStyle, SharedString, Window};
 use std::ops::Range;
 
 pub struct JsonHighlighter {
-    pub text: Rope,
-    pub cached_str: String,
+    text: Rope,
+    cached_str: String,
     comments: Vec<Range<usize>>,
 }
 
@@ -42,11 +42,7 @@ impl InputHighlighter for JsonHighlighter {
         _window: &mut Window,
         _cx: &mut Context<CodeEditorState>,
     ) {
-        self.text = text.clone();
-        self.cached_str = text.to_string();
-        self.comments.clear();
-        self.comments
-            .extend(zest_core::jsonc::comment_ranges(&self.cached_str));
+        self.prepare(text);
     }
 
     fn styles(
@@ -54,15 +50,7 @@ impl InputHighlighter for JsonHighlighter {
         range: &Range<usize>,
         _resolver: &dyn HighlightStyleResolver,
     ) -> Vec<(Range<usize>, HighlightStyle)> {
-        let temp_str;
-        let full_str: &str = if !self.cached_str.is_empty() {
-            &self.cached_str
-        } else if self.text.len() != 0 {
-            temp_str = self.text.to_string();
-            &temp_str
-        } else {
-            ""
-        };
+        let full_str = self.cached_str.as_str();
         if full_str.is_empty() || range.is_empty() {
             return vec![(range.clone(), HighlightStyle::default())];
         }
@@ -230,9 +218,29 @@ impl InputHighlighter for JsonHighlighter {
     }
 
     fn fold_ranges(&self, text: &Rope) -> Vec<FoldRange> {
+        // The trait also permits direct queries before update or for a different Rope.
+        if ropey::extra::esoterica::ropes_are_instances(&self.text, text) {
+            return self.folds();
+        }
+        let mut other = Self::new();
+        other.prepare(text);
+        other.folds()
+    }
+}
+
+impl JsonHighlighter {
+    fn prepare(&mut self, text: &Rope) {
+        self.text = text.clone();
+        self.cached_str = text.to_string();
+        self.comments.clear();
+        self.comments
+            .extend(zest_core::jsonc::comment_ranges(&self.cached_str));
+    }
+
+    fn folds(&self) -> Vec<FoldRange> {
+        let s = self.cached_str.as_str();
         let mut folds = Vec::new();
         let mut stack = Vec::new();
-        let s = text.to_string();
         let mut current_line = 0;
         let mut in_string = false;
         let mut escaped = false;
@@ -240,7 +248,7 @@ impl InputHighlighter for JsonHighlighter {
         let len = bytes.len();
         let mut i = 0;
 
-        let mut comments = zest_core::jsonc::comment_ranges(&s).peekable();
+        let mut comments = self.comments.iter().peekable();
         while i < len {
             if let Some(comment) = comments.next_if(|range| range.start == i) {
                 current_line += bytes[comment.clone()]
@@ -304,7 +312,7 @@ mod tests {
     fn test_json_highlighter_styles_coverage() {
         let mut highlighter = JsonHighlighter::new();
         let json_text = r#"{"name": "Alice", "age": 30, "admin": true, "extra": null}"#;
-        highlighter.text = Rope::from_str(json_text);
+        highlighter.prepare(&Rope::from_str(json_text));
 
         let range = 0..json_text.len();
         let styles = highlighter.styles(&range, &DummyResolver);
@@ -374,6 +382,34 @@ mod tests {
     }
 
     #[test]
+    fn json_snapshot_tracks_comments_and_rejects_stale_folds() {
+        let mut h = JsonHighlighter::new();
+        let source = "{\r\n/* ñ }\r\n [ */\r\n\"k\":\"https://a/\\\"{{id}}\"\r\n}";
+        let text = Rope::from_str(source);
+        h.prepare(&text);
+        let comment = h.comments[0].clone();
+        assert_eq!(&source[comment.clone()], "/* ñ }\r\n [ */");
+        assert!(h
+            .styles(&comment, &DummyResolver)
+            .iter()
+            .any(|(r, s)| *r == comment && s.color == Some(editor_scheme().comment)));
+        let other = Rope::from_str(&" ".repeat(source.len()));
+        assert!(h.fold_ranges(&other).is_empty());
+        for _ in 0..2 {
+            let folds = h.fold_ranges(&text);
+            assert_eq!(folds.len(), 1);
+            assert_eq!((folds[0].start_line, folds[0].end_line), (0, 4));
+        }
+        let unfinished = Rope::from_str("{\n/* }\n}");
+        h.prepare(&unfinished);
+        assert!(h.fold_ranges(&unfinished).is_empty());
+        assert_eq!(h.comments.first(), Some(&(2..8)));
+        h.prepare(&Rope::new());
+        assert!(h.comments.is_empty());
+        assert!(h.cached_str.is_empty());
+    }
+
+    #[test]
     fn test_json_highlighter_large_file_performance() {
         let mut highlighter = JsonHighlighter::new();
         let items: Vec<String> = (0..500)
@@ -385,8 +421,7 @@ mod tests {
             })
             .collect();
         let json_text = format!("[\n{}\n]", items.join(",\n"));
-        highlighter.text = Rope::from_str(&json_text);
-        highlighter.cached_str = json_text.clone();
+        highlighter.prepare(&Rope::from_str(&json_text));
 
         let first_line_range = 0..1;
         let styles = highlighter.styles(&first_line_range, &DummyResolver);

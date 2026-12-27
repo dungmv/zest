@@ -119,3 +119,49 @@ impl InspectorDisplays {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::components::common::editor::JsonHighlighter;
+    use crate::state::ResponseViewMode;
+    use std::sync::Arc;
+    use zest_core::models::HttpResponseRecord;
+
+    #[gpui_kit::test]
+    fn response_folds_follow_pretty_raw_and_request_changes(cx: &mut gpui_kit::TestAppContext) {
+        cx.update(gpui_kit::component::init);
+        let (_, cx) = cx.add_window_view(CodeEditorState::new);
+        cx.update(|window, cx| {
+            let state = cx.new(|_| ResponseState::new());
+            let mut displays = InspectorDisplays::new(
+                window,
+                Rc::new(|_| Some(Box::new(JsonHighlighter::new()))),
+                cx,
+            );
+            for (id, body, expected) in [("a", r#"{"items":[1,2]}"#, 2), ("b", r#"{"id":1}"#, 1)] {
+                state.update(cx, |s, _| {
+                    s.current_response = Some(Arc::new(HttpResponseRecord {
+                        request_id: id.to_owned(),
+                        body: body.as_bytes().to_vec(),
+                        headers: vec![("content-type".into(), "application/json".into())],
+                        ..Default::default()
+                    }));
+                    s.refresh_formatted_body();
+                });
+                for (mode, count) in [
+                    (ResponseViewMode::Pretty, expected),
+                    (ResponseViewMode::Raw, 0),
+                    (ResponseViewMode::Pretty, expected),
+                ] {
+                    state.update(cx, |s, cx| s.set_view_mode(mode, cx));
+                    displays.sync_response_editor(&state, window, cx);
+                    assert_eq!(
+                        displays.response_editor.read(cx).fold_candidates().len(),
+                        count
+                    );
+                }
+            }
+        });
+    }
+}

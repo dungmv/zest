@@ -8,8 +8,8 @@ use gpui_kit::{Context, HighlightStyle, SharedString, Window};
 use std::ops::Range;
 
 pub struct XmlHighlighter {
-    pub text: Rope,
-    pub cached_str: String,
+    text: Rope,
+    cached_str: String,
 }
 
 impl XmlHighlighter {
@@ -40,8 +40,7 @@ impl InputHighlighter for XmlHighlighter {
         _window: &mut Window,
         _cx: &mut Context<CodeEditorState>,
     ) {
-        self.text = text.clone();
-        self.cached_str = text.to_string();
+        self.prepare(text);
     }
 
     fn styles(
@@ -49,15 +48,7 @@ impl InputHighlighter for XmlHighlighter {
         range: &Range<usize>,
         _resolver: &dyn HighlightStyleResolver,
     ) -> Vec<(Range<usize>, HighlightStyle)> {
-        let temp_str;
-        let full_str: &str = if !self.cached_str.is_empty() {
-            &self.cached_str
-        } else if self.text.len() != 0 {
-            temp_str = self.text.to_string();
-            &temp_str
-        } else {
-            ""
-        };
+        let full_str = self.cached_str.as_str();
         if full_str.is_empty() || range.is_empty() {
             return vec![(range.clone(), HighlightStyle::default())];
         }
@@ -278,9 +269,26 @@ impl InputHighlighter for XmlHighlighter {
     }
 
     fn fold_ranges(&self, text: &Rope) -> Vec<FoldRange> {
+        // The trait also permits direct queries before update or for a different Rope.
+        if ropey::extra::esoterica::ropes_are_instances(&self.text, text) {
+            return self.folds();
+        }
+        let mut other = Self::new();
+        other.prepare(text);
+        other.folds()
+    }
+}
+
+impl XmlHighlighter {
+    fn prepare(&mut self, text: &Rope) {
+        self.text = text.clone();
+        self.cached_str = text.to_string();
+    }
+
+    fn folds(&self) -> Vec<FoldRange> {
+        let s = self.cached_str.as_str();
         let mut folds = Vec::new();
-        let mut tag_stack: Vec<(String, usize)> = Vec::new();
-        let s = text.to_string();
+        let mut tag_stack: Vec<(&str, usize)> = Vec::new();
         let bytes = s.as_bytes();
         let len = bytes.len();
         let mut current_line = 0;
@@ -378,7 +386,7 @@ impl InputHighlighter for XmlHighlighter {
                     i += 1;
                 }
 
-                if let Some(pos) = tag_stack.iter().rposition(|(name, _)| name == tag_name) {
+                if let Some(pos) = tag_stack.iter().rposition(|(name, _)| *name == tag_name) {
                     let (_, start_line) = tag_stack.remove(pos);
                     if current_line > start_line {
                         folds.push(FoldRange::new(start_line, current_line));
@@ -405,7 +413,7 @@ impl InputHighlighter for XmlHighlighter {
                 {
                     i += 1;
                 }
-                let tag_name = s[name_start..i].to_string();
+                let tag_name = &s[name_start..i];
 
                 let mut self_closing = false;
                 let mut in_quote: Option<u8> = None;
@@ -535,11 +543,33 @@ mod tests {
     }
 
     #[test]
+    fn xml_snapshot_isolated_from_same_length_queries() {
+        let source = "<r>\r\n<![CDATA[ñ\r\n</r>]]>\r\n</r>";
+        let mut h = XmlHighlighter::new();
+        let text = Rope::from_str(source);
+        h.prepare(&text);
+        let other = Rope::from_str(&" ".repeat(source.len()));
+        assert!(h.fold_ranges(&other).is_empty());
+        let folds = h.fold_ranges(&text);
+        assert_eq!(
+            folds
+                .iter()
+                .map(|f| (f.start_line, f.end_line))
+                .collect::<Vec<_>>(),
+            [(0, 3), (1, 2)]
+        );
+        h.prepare(&other);
+        assert!(h.fold_ranges(&other).is_empty());
+        assert_eq!(h.fold_ranges(&text).len(), 2);
+        h.prepare(&Rope::new());
+        assert!(h.cached_str.is_empty());
+    }
+
+    #[test]
     fn test_xml_highlighter_styles() {
         let mut highlighter = XmlHighlighter::new();
         let xml_text = "<root id=\"101\">{{custom_var}}</root>";
-        highlighter.text = Rope::from_str(xml_text);
-        highlighter.cached_str = xml_text.to_string();
+        highlighter.prepare(&Rope::from_str(xml_text));
 
         let range = 0..xml_text.len();
         let styles = highlighter.styles(&range, &DummyResolver);

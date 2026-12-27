@@ -42,3 +42,4 @@ Cột “Nguồn cũ” ghi ngày và số thứ tự của kế hoạch ban đ�
 | 025 | [Workspace mở gần đây](025-open-recent-workspaces/spec.md) | [Plan](025-open-recent-workspaces/plan.md) | [Tasks](025-open-recent-workspaces/tasks.md) | 2026120901 |
 | 026 | [Nội suy URL khi sử dụng](026-resolve-request-urls-at-execution/spec.md) | [Plan](026-resolve-request-urls-at-execution/plan.md) | [Tasks](026-resolve-request-urls-at-execution/tasks.md) | 2026121001 |
 | 027 | [Mở workspace bằng kéo thả](027-drag-drop-open-workspace/spec.md) | [Plan](027-drag-drop-open-workspace/plan.md) | [Tasks](027-drag-drop-open-workspace/tasks.md) | 2026121501 |
+| 028 | [Tối ưu bộ nhớ đệm cho highlighter JSON và XML](028-custom-highlighter-cache/spec.md) | [Plan](028-custom-highlighter-cache/plan.md) | [Tasks](028-custom-highlighter-cache/tasks.md) | — |

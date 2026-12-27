@@ -9,6 +9,7 @@ zest-core = { path = "../core" }
 gpui-kit = { version = "1.0.0", features = ["component", "assets"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+ropey = "2.0.0-beta.1"
 chrono = { version = "0.4" }
 uuid = { version = "1.10", features = ["v4"] }
 anyhow = "1.0"

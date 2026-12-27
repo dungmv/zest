@@ -1,4 +1,4 @@
-//! JSON with comments and trailing commas, as used by the HTTP body editor.
+//! HTTP body JSONC. Formatting rejects trailing commas, while transport normalizes them.
 
 use std::{borrow::Cow, ops::Range};
 
@@ -129,9 +129,32 @@ pub fn to_json(source: &str) -> Cow<'_, str> {
     output.map_or(Cow::Borrowed(source), Cow::Owned)
 }
 
-/// Formats a JSON body while retaining comments and trailing commas in the editor.
+/// Preserve byte positions for serde errors. Unlike transport, Format must
+/// reject trailing commas and unfinished block comments.
+fn validation_source(source: &str) -> Cow<'_, str> {
+    if !source.contains('/') {
+        return Cow::Borrowed(source);
+    }
+    let mut result = None;
+    let mut offset = 0;
+    for (kind, token) in tokens(source) {
+        if kind == TokenKind::Comment {
+            let text = result.get_or_insert_with(|| source[..offset].to_owned());
+            text.extend(token.bytes().map(|b| match b {
+                b'\n' | b'\r' => char::from(b),
+                _ => ' ',
+            }));
+        } else if let Some(text) = &mut result {
+            text.push_str(token);
+        }
+        offset += token.len();
+    }
+    result.map_or(Cow::Borrowed(source), Cow::Owned)
+}
+
+/// Formats a JSON body while retaining comments in the editor.
 pub fn format(source: &str) -> serde_json::Result<String> {
-    let json = to_json(source);
+    let json = validation_source(source);
     let value = serde_json::from_str::<serde_json::Value>(&json)?;
     if matches!(json, Cow::Borrowed(_)) {
         return serde_json::to_string_pretty(&value);
@@ -209,12 +232,44 @@ mod tests {
 
     #[test]
     fn formats_without_losing_disabled_fields_or_inline_notes() {
-        let source = "{\n// \"disabled\": true,\n\"items\":[1,], // keep this note\n}";
+        let source = "{\n// \"disabled\": true,\n\"items\":[1] // keep this note\n}";
         let formatted = format(source).unwrap();
         assert_eq!(
             formatted,
-            "{\n  // \"disabled\": true,\n  \"items\": [\n    1,\n  ], // keep this note\n}"
+            "{\n  // \"disabled\": true,\n  \"items\": [\n    1\n  ] // keep this note\n}"
         );
+        assert_eq!(format(&formatted).unwrap(), formatted);
+    }
+
+    #[test]
+    fn format_rejects_trailing_commas_at_every_depth() {
+        for source in [
+            "[1,]",
+            r#"{"id":1,}"#,
+            r#"{"items":[1,2,],}"#,
+            r#"{"items":[1,2,]}"#,
+            r#"{"items":[1,2],}"#,
+            "[1, /* note */]",
+            "[1, // note\r\n]",
+        ] {
+            let error = format(source).unwrap_err();
+            assert!(
+                error.to_string().contains("trailing comma"),
+                "{source}: {error}"
+            );
+            assert!(serde_json::from_str::<serde_json::Value>(&to_json(source)).is_ok());
+        }
+        let error = format("[1, /* ñ */\r\n  ]").unwrap_err();
+        assert_eq!((error.line(), error.column()), (2, 3));
+    }
+
+    #[test]
+    fn format_preserves_comment_text_and_literal_commas() {
+        let source = r#"{"items":["a,}","b,]","https://a/*b*/",1.20e3 /* ñ,] */]}"#;
+        let formatted = format(source).unwrap();
+        for literal in ["a,}", "b,]", "https://a/*b*/", "1.20e3", "/* ñ,] */"] {
+            assert!(formatted.contains(literal));
+        }
         assert_eq!(format(&formatted).unwrap(), formatted);
     }
 

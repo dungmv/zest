@@ -11193,6 +11193,7 @@ dependencies = [
  "png",
  "quick-xml",
  "rfd",
+ "ropey",
  "serde",
  "serde_json",
  "tempfile",
