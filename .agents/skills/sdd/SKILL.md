@@ -1,6 +1,8 @@
 ---
 name: sdd
 description: Use when creating, planning, implementing or resuming a Zest feature with Spec Kit (SDD), including requests in Vietnamese such as “tạo tính năng mới”, “viết spec” or “triển khai feature”. Handles feature IDs, colocated spec/plan/tasks, acceptance criteria and verification. Skip routine documentation edits and unrelated questions.
+metadata:
+  internal: "true"
 ---
 
 # Zest feature development
