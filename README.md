@@ -18,6 +18,7 @@ Targeted for **macOS** and **Windows** with real HTTP request execution from the
 - 📥 **Universal Importers:** Direct support for OpenAPI 3.0/3.1 (JSON & YAML), Postman Collection v2.1, and bidirectional cURL CLI command translation (`Cmd+I`).
 - 🔌 **Multi-Protocol Client:** First-class support for HTTP/1.1 & HTTP/2 REST, WebSocket (`ws`/`wss`) with a unified real-time frame log, gRPC (unary & server streaming) with server reflection or `.proto` schemas, GraphQL (query, variables & operation name), and Server-Sent Events (SSE) streaming.
 - 🖱️ **Fluid Drag-and-Drop Organization:** Drag requests and folders with live dropzone indicators, folder nesting, and root un-nesting.
+- 📄 **Response Viewer:** The read-only editor highlights JSON and XML, shows line numbers, and lets you collapse nested JSON objects, arrays, and XML elements across multiple lines. Large responses use a virtualized list without code folding.
 - 📜 **QuickJS Scripting Sandbox:** Embedded ECMAScript engine with `z.*` APIs, crypto helpers, Faker dynamic variables (`{{$guid}}`, `{{$randomEmail}}`), and test assertion runners.
 - 🔒 **Zero-Leak Secret Separation:** Environment files only commit variable definitions; actual secret values remain strictly local in `.local/secrets/`.
 
@@ -212,9 +213,6 @@ cargo clippy --workspace --all-targets -- -D warnings
 
 ## 🗺️ Roadmap & Current Gaps
 
-1. **AST Code-Folding in Response Viewer:**
-   - *Current status:* High-performance code editor view with syntax coloring, line numbers, and automatic fallback to a 120 FPS virtualized list (`uniform_list`) for large payloads (>2,000 lines).
-   - *Next step:* Full recursive AST syntax folding on brace blocks when `gpui-component` editor AST folding stabilizes.
-2. **GraphQL Schema Introspection & Autocomplete:**
+1. **GraphQL Schema Introspection & Autocomplete:**
    - *Current status:* Dedicated `graphql` protocol with query, variables, and operation name editors is shipped alongside HTTP, WebSocket, gRPC, and SSE.
    - *Next step:* Live schema introspection and query/field autocomplete.
