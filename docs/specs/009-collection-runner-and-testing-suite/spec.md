@@ -4,31 +4,20 @@
 Trong quy trình phát triển phần mềm chuyên nghiệp, việc gửi từng request thủ công chỉ là bước khởi đầu. Giá trị lớn nhất mà các đội ngũ kỹ thuật phụ thuộc vào Postman nằm ở:
 1. **Chạy kiểm thử hồi quy (Regression Testing):** Bấm 1 nút chạy toàn bộ 100 requests theo thứ tự logic nghiệp vụ để xác nhận hệ thống không bị lỗi sau khi deploy.
 2. **Kiểm thử theo dữ liệu (Data-Driven Testing):** Chạy 1 kịch bản kiểm thử với 50 tài khoản khác nhau trong file CSV để kiểm tra quyền hạn (Role-based access).
-3. **Tích hợp CI/CD (Continuous Integration):** Chạy bộ test API tự động mỗi khi có Pull Request được tạo trên GitHub/GitLab (thông qua Newman CLI).
+3. **Tích hợp CI/CD (Continuous Integration):** Chạy bộ test API tự động mỗi khi có Pull Request được tạo trên GitHub/GitLab (thông qua Zest CLI).
 4. **Mock Server:** Giả lập API cho Frontend / Mobile developer khi Backend chưa kịp triển khai.
 
 Tài liệu này đặc tả chi tiết kiến trúc và triển khai cho **Giai đoạn 6 (Phase 6)**.
 
 ---
 
-## 2. Kiến trúc Module (`zest-core::runner` & `crates/cli`)
+## 2. Kiến trúc dùng chung
 
-```
-zest/
-├── crates/
-│   ├── core/
-│   │   ├── src/
-│   │   │   ├── runner/
-│   │   │   │   ├── mod.rs           # Runner trait & orchestrator
-│   │   │   │   ├── data_source.rs   # CSV / JSON data file parser
-│   │   │   │   ├── reporter.rs      # CLI, JSON, HTML report generators
-│   │   │   │   └── benchmark.rs     # Latency histograms & throughput metrics
-│   │   │   └── mock/
-│   │   │       ├── mod.rs           # Embedded Axum/Hyper mock server
-│   │   │       └── router.rs        # Route matching dựa trên URL, method, headers
-│   ├── app/                         # GPUI Desktop App (chứa Runner UI & Mock Server UI)
-│   └── cli/                         # Headless binary `zest-cli` cho CI/CD
-```
+- `crates/core` giữ storage, HTTP, interpolation và QuickJS.
+- `crates/runner` (đề xuất) cung cấp `zest-runner` cho cả hai giao diện. Runner xây dựng kế hoạch, cô lập state theo iteration và phát sự kiện kết quả. Không phụ thuộc GPUI.
+- `crates/app` chuyển cấu hình chạy từ UI thành kế hoạch và hiển thị tiến độ qua typed event.
+- `crates/cli` (đề xuất) cung cấp binary `zest-cli` cho CI và AI agent. Các reporter dùng chung kết quả từ runner.
+- Mock server và benchmark là hạng mục desktop độc lập.
 
 ---
 
@@ -64,56 +53,33 @@ banned@test.com,Pass1234!,BANNED,403
 invalid_user,wrong_pass,NONE,401
 ```
 
-### 4.2 Ánh Xạ Biến Tự Động:
-1. **Trong URL & Body:** Các biến `{{username}}`, `{{password}}` tự động nhận giá trị của từng dòng CSV trong iteration tương ứng.
-2. **Trong Test Script:**
-   ```javascript
-   const expectedStatus = parseInt(client.iterationData.get("expected_status"));
-   const expectedRole = client.iterationData.get("expected_role");
+### 4.2 Ánh xạ dữ liệu
 
-   client.test(`Verify status is ${expectedStatus}`, () => {
-       client.assert(client.response.status === expectedStatus);
-   });
+Mỗi hàng tạo một iteration độc lập. Template dùng `{{username}}`. Script dùng API chỉ đọc `z.data.get` dự kiến bổ sung ở Phase 6. Trong cùng một iteration, các step chia sẻ cookie và biến do script cập nhật. Giá trị trong CSV là chuỗi.
 
-   if (client.response.status === 200) {
-       const json = client.response.json();
-       client.test(`Verify role is ${expectedRole}`, () => {
-           client.assert(json.user.role === expectedRole);
-       });
-   }
-   ```
+```javascript
+const expectedStatus = Number(z.data.get("expected_status"));
+z.test("Expected status", () => {
+    z.assert(z.response.status === expectedStatus);
+});
+
+if (z.response.status === 200) {
+    z.test("Expected role", () => {
+        z.assert(z.response.json().user.role === z.data.get("expected_role"));
+    });
+}
+```
 
 ---
 
-## 5. Headless CLI Runner (`crates/cli` — Newman Alternative)
+## 5. Zest CLI cho CI và AI agent
 
-### 5.1 Khởi Tạo Sub-crate `crates/cli`
-Xây dựng file nhị phân độc lập `zest-cli` không phụ thuộc vào thư viện GUI GPUI, có kích thước cực nhỏ (< 15MB) và chạy được trên môi trường Linux Alpine/Ubuntu server không có màn hình.
+[Spec 003](../003-scripting-and-testing-engine/spec.md#zest-cli) là nguồn chuẩn cho manifest suite, schema JSON, selector, exit code, báo cáo và giao thức cập nhật test. Desktop có thể tạo kế hoạch tạm từ folder. CLI chạy suite đã lưu với các bước setup và kiểm chứng rõ ràng.
 
-### 5.2 Cú Pháp Lệnh CLI:
 ```bash
-# Chạy bộ test cơ bản
-zest-cli run ./my-collection --env staging
-
-# Chạy với dữ liệu CSV và xuất báo cáo HTML
-zest-cli run ./my-collection \
-  --folder "E2E Checkout Flow" \
-  --env production \
-  --data ./test-cases.csv \
-  --delay 50 \
-  --reporters cli,html \
-  --output-dir ./test-results/
-
-# Tích hợp GitHub Actions Workflow:
-# - name: Run API Integration Tests
-#   run: |
-#     ./zest-cli run ./.zest/workspaces/api --env ci-test
+zest-cli validate --suite checkout --env ci
+zest-cli run --suite checkout --env ci --reporters console,json,junit
 ```
-
-### 5.3 Mã Trả Về (Exit Codes):
-- `0`: Tất cả assertions và requests hoàn thành thành công.
-- `1`: Có ít nhất 1 bài kiểm tra test assertion thất bại.
-- `2`: Lỗi kết nối mạng hoặc lỗi cấu hình không thể gửi request.
 
 ---
 

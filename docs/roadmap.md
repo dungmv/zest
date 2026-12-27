@@ -157,33 +157,37 @@ Tài liệu này xác định lộ trình phát triển toàn diện của **Zes
 
 ---
 
-## 🎯 Giai đoạn 6: Bộ Công Cụ Kiểm Thử & Tự Động Hóa Nâng Cao (Testing & Automation Suite)
-*Mục tiêu: Cung cấp sức mạnh tương đương Postman Collection Runner, Newman CLI, và Mock Server cho quy trình CI/CD.*
+<a id="phase-6"></a>
 
-1. **Collection Runner (Giao Diện UI):**
-   - Chạy hàng loạt toàn bộ request trong một Folder hoặc Workspace theo thứ tự.
-   - Tùy chọn cấu hình:
-     - Số lần lặp (Iterations).
-     - Độ trễ giữa các request (Delay ms).
-     - Dừng khi gặp lỗi (Stop on failure toggle).
-     - Tự động chia sẻ state và biến môi trường giữa các request xuyên suốt runner run.
-   - Giao diện giám sát tiến độ thời gian thực (Progress bar, danh sách request đang chạy, kết quả Test pass/fail từng request).
-2. **Data-Driven Testing (Kiểm thử dựa trên tệp dữ liệu CSV / JSON):**
-   - Nạp file `test-data.csv` hoặc `data.json`.
-   - Mỗi hàng trong file tương ứng với 1 iteration của Collection Runner.
-   - Các cột trong CSV tự động ánh xạ vào biến `{{column_name}}` trong URL, Header, Body và script `client.iterationData.get("column_name")`.
-3. **Headless CLI Test Runner (Tương đương Newman / Bruno CLI):**
-   - Tạo sub-crate CLI nhị phân riêng: `crates/cli` (`zest-cli`).
-   - Lệnh chạy trong CI/CD pipeline (GitHub Actions, GitLab CI, Docker):
-     ```bash
-     zest-cli run ./my-api-collection --env staging --data users.csv --reporters cli,json,html
-     ```
-   - Trả về exit code 0 nếu tất cả test đỗ, exit code 1 nếu có test trượt.
-4. **Báo Cáo Kiểm Thử Tự Động (Visual Test Reports):**
-   - Xuất báo cáo kết quả kiểm thử ra tệp HTML đẹp mắt hoặc JSON summary để đính kèm vào Artifacts của CI/CD.
-5. **Local Mock Server (Trình Giả Lập API Cục Bộ):**
-   - Khởi chạy HTTP server giả lập trên `localhost:port` từ các Response Examples đã lưu trong collection hoặc từ OpenAPI spec.
-   - Hỗ trợ frontend developers phát triển trước khi backend APIs hoàn thành mà không cần kết nối internet hay server thật.
-6. **Stress & Benchmark Testing Cơ Bản:**
-   - Chạy kiểm thử tải nhẹ (Concurrency 1..50, Total Requests 100..10,000).
-   - Đo lường và vẽ biểu đồ phân phối độ trễ: Min, Max, Mean, P50, P90, P99, Throughput (req/s), tỷ lệ lỗi Error Rate.
+## 🎯 Giai đoạn 6 — Kiểm thử tự động và AI agent
+
+**Trạng thái** · Đề xuất. [Spec 003 — Zest CLI](specs/003-scripting-and-testing-engine/spec.md#zest-cli) quy định lệnh, schema, exit code và tiêu chí nghiệm thu. [Spec 009](specs/009-collection-runner-and-testing-suite/spec.md) mô tả trải nghiệm desktop. [Kế hoạch thực thi](specs/003-scripting-and-testing-engine/plan.md#zest-cli) ghi các bước triển khai.
+
+Mục tiêu là dùng cùng bộ test đã lưu trong Git trên desktop, CI và coding agent. CLI tập trung vào suite, assertion và kết quả kiểm thử. Việc soạn request, nhập/xuất cURL và thao tác HTTP trực tiếp nằm ngoài phạm vi CLI.
+
+| Mốc dự kiến | Phạm vi | Điều kiện hoàn thành |
+|---|---|---|
+| **6.1 · v0.1** | Tách `zest-runner` dùng chung, thêm `zest-cli`, manifest suite, validate, dry-run, setup, `z.test`, check khai báo và JSON v1. | Từ checkout sạch, chạy được suite theo thứ tự trên Linux không cần GPUI. Lỗi assertion và suite rỗng chặn CI. |
+| **6.2 · v0.2** | CSV/JSON, `z.data.get`, tags, parallel, fail-fast, secret mapping, console/JSON/JUnit/HTML. | State tách biệt theo iteration, kết quả ổn định giữa các worker, không lộ secret trong artifact. |
+| **6.3 · v0.3** | Agent khám phá suite và schema, tạo suite, thêm hoặc sửa check qua stdin, preview diff, kiểm tra revision, cài skill. | Agent tái hiện được một hàng lỗi và đề xuất bản sửa có thể review. Patch cũ không ghi đè file. |
+| **6.4 · v0.4** | Chọn suite theo Git, giải thích phạm vi, snapshot JSON theo field đã duyệt. | Thay đổi dependency chung chọn đủ suite. Thiếu thông tin thì chạy toàn phạm vi. CI không tự ghi baseline. |
+| **6.5 · v0.5** | Kiểm chứng response theo OpenAPI cục bộ. | Sai status, media type hoặc schema làm suite trượt, chỉ rõ vị trí lỗi. |
+| **6.6 · v1.0** | Ổn định CLI và schema v1, phát hành binary Linux, macOS, Windows cùng ví dụ CI. | Kiểm thử tương thích JSON, exit code, bảo mật output và đối chiếu desktop đều đạt. |
+
+### Luồng CI và agent
+
+```bash
+zest-cli validate --suite checkout --env ci
+zest-cli run --suite checkout --env ci --reporters console,json,junit --output-dir artifacts/zest
+zest-cli suite show checkout --json
+zest-cli test apply --stdin --dry-run --json < patch.json
+zest-cli run --suite checkout --env ci --row 2 --json
+```
+
+### Desktop và các hạng mục độc lập
+
+- **Collection Runner UI** dùng cùng runner, cho chọn thứ tự, số lần lặp, độ trễ, dataset và điều kiện dừng. Hiển thị tiến độ và assertion từng step. Chỉ desktop mới có tùy chọn lưu biến sau khi chạy.
+- **Local Mock Server** phục vụ frontend từ response example hoặc OpenAPI trên localhost.
+- **Benchmark** đo tải nhẹ, phân phối độ trễ P50/P90/P95/P99, throughput và tỷ lệ lỗi.
+
+Mock server và benchmark có lịch triển khai riêng, không chặn phát hành CLI v1.

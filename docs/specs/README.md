@@ -10,7 +10,7 @@ Các mục 001–009 giữ nội dung của chín đặc tả cũ. Kế hoạch 
 |---|---|---|---|---|
 | 001 | [HTTP và lưu trữ](001-core-http-foundation/spec.md) | [Plan](001-core-http-foundation/plan.md) | [Tasks](001-core-http-foundation/tasks.md) | Spec 00 |
 | 002 | [Nhập và xuất dữ liệu](002-import-export-compatibility/spec.md) | [Plan](002-import-export-compatibility/plan.md) | [Tasks](002-import-export-compatibility/tasks.md) | Spec 01 |
-| 003 | [Scripting và kiểm thử](003-scripting-and-testing-engine/spec.md) | [Plan](003-scripting-and-testing-engine/plan.md) | [Tasks](003-scripting-and-testing-engine/tasks.md) | Spec 02 |
+| 003 | [Scripting và kiểm thử](003-scripting-and-testing-engine/spec.md) · [Zest CLI](003-scripting-and-testing-engine/plan.md#zest-cli) | [Plan](003-scripting-and-testing-engine/plan.md) | [Tasks](003-scripting-and-testing-engine/tasks.md) | Spec 02 |
 | 004 | [Giao thức mạng](004-protocols-graphql-websocket-grpc/spec.md) | [Plan](004-protocols-graphql-websocket-grpc/plan.md) | [Tasks](004-protocols-graphql-websocket-grpc/tasks.md) | Spec 03 |
 | 005 | [Xác thực và kế thừa](005-advanced-auth-and-inheritance/spec.md) | [Plan](005-advanced-auth-and-inheritance/plan.md) | [Tasks](005-advanced-auth-and-inheritance/tasks.md) | Spec 04 |
 | 006 | [Git và cộng tác](006-git-sync-and-collaboration/spec.md) | [Plan](006-git-sync-and-collaboration/plan.md) | [Tasks](006-git-sync-and-collaboration/tasks.md) | Spec 05 |
